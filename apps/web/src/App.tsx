@@ -1,6 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Applications } from './Applications';
 import { richText, useI18n } from './i18n';
+import { LanguageSelect } from './LanguageSelect';
 import {
   fetchMe,
   login,
@@ -119,6 +120,7 @@ export function App() {
       <h1>
         <a href="/">{t('common.appName')}</a>
       </h1>
+      <LanguageSelect placement="bottom" />
       {view.name === 'loading' && <p>{t('common.loading')}</p>}
       {view.name === 'login' && (
         <AuthForm

@@ -320,8 +320,16 @@ body:has(.landing) {
   font-weight: 500;
 }
 
-.lp-footer > span {
+.lp-footer > span,
+.lp-footer-end > span {
   opacity: 0.8;
+}
+
+.lp-footer-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
 }
 
 .lp-footer a:hover {

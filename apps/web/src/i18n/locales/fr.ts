@@ -6,6 +6,7 @@ export const fr: PartialMessages<Messages> = {
   common: {
     appName: 'Jobist',
     loading: 'Chargement…',
+    language: 'Langue',
   },
 
   errors: {

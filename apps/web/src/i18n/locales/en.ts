@@ -9,6 +9,7 @@ export const en = {
   common: {
     appName: 'Jobist',
     loading: 'Loading…',
+    language: 'Language',
   },
 
   errors: {

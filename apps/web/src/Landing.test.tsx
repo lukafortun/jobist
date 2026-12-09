@@ -1,10 +1,15 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LOCALE_STORAGE_KEY } from './i18n/config';
 import { Landing } from './Landing';
 import { isVaultPath, VAULT_PATH } from './lib/routes';
 import { renderWithI18n } from './test-utils';
 
 describe('Landing', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('leads to the vault', () => {
     renderWithI18n(<Landing />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Track your job search');
@@ -19,6 +24,16 @@ describe('Landing', () => {
     renderWithI18n(<Landing />, 'fr');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suivez votre recherche d’emploi');
     expect(screen.getAllByRole('link', { name: 'Ouvrir le coffre' })).toHaveLength(2);
+  });
+
+  it('switches language from the footer, and remembers it', () => {
+    renderWithI18n(<Landing />);
+    fireEvent.click(screen.getByRole('button', { name: 'Language English' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Français' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suivez votre recherche d’emploi');
+    expect(screen.getByRole('button', { name: 'Langue Français' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fr');
   });
 
   it('points the extension links to its description until it is published', () => {

@@ -1,4 +1,4 @@
-export { DEFAULT_LOCALE, LOCALES, type Locale, type TranslationKey } from './config';
+export { DEFAULT_LOCALE, LOCALE_NAMES, LOCALES, type Locale, type TranslationKey } from './config';
 export type { I18n } from './context';
 export { I18nProvider } from './I18nProvider';
 export { richText } from './rich';

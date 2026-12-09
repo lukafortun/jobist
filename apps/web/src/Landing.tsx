@@ -2,6 +2,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/roboto-mono/400.css';
 import logoMark from './assets/logo-mark.svg';
 import { useI18n } from './i18n';
+import { LanguageSelect } from './LanguageSelect';
 import { VAULT_PATH } from './lib/routes';
 import './landing.css';
 
@@ -88,10 +89,13 @@ export function Landing() {
 
       <footer className="lp-footer">
         <span>{t('landing.footer.tagline')}</span>
-        <span>
-          <a href={REPO_URL}>{t('landing.footer.github')}</a> ·{' '}
-          <a href={`${REPO_URL}#readme`}>{t('landing.footer.docs')}</a>
-        </span>
+        <div className="lp-footer-end">
+          <span>
+            <a href={REPO_URL}>{t('landing.footer.github')}</a> ·{' '}
+            <a href={`${REPO_URL}#readme`}>{t('landing.footer.docs')}</a>
+          </span>
+          <LanguageSelect />
+        </div>
       </footer>
     </div>
   );
