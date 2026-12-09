@@ -29,3 +29,22 @@ export const validateBody = <T extends TSchema>(schema: T): RequestHandler<Recor
     next(new HttpError(400, "invalid_request", details));
   };
 };
+
+/**
+ * Middleware that checks `req.query` against a schema, and types it for the next handlers.
+ *
+ * @throws {@link HttpError} 400 `invalid_request` with the list of errors in `details`.
+ */
+export const validateQuery = <T extends TSchema>(
+  schema: T,
+): RequestHandler<Record<string, string>, unknown, unknown, Static<T>> => {
+  const validator = Compile(schema);
+  return (req, _res, next) => {
+    if (validator.Check(req.query)) {
+      next();
+      return;
+    }
+    const details = validator.Errors(req.query).map(({ instancePath, message }) => ({ path: instancePath, message }));
+    next(new HttpError(400, "invalid_request", details));
+  };
+};
