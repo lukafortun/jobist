@@ -13,6 +13,7 @@ import {
   type RegisterResult,
   type Session,
 } from './lib/auth';
+import { VAULT_PATH } from './lib/routes';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
 
 type View =
@@ -75,7 +76,7 @@ const resolveView = async (): Promise<View> => {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
     const view = await verifyFromLink(token);
     // The link is used: leave it, so a reload does not replay it.
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', VAULT_PATH);
     return view;
   }
   let me: Me;
@@ -135,7 +136,9 @@ export function App() {
 
   return (
     <main>
-      <h1>Jobist</h1>
+      <h1>
+        <a href="/">Jobist</a>
+      </h1>
       {view.name === 'loading' && <p>Loading…</p>}
       {view.name === 'login' && (
         <AuthForm

@@ -101,7 +101,7 @@ describe('email verification link', () => {
 
     expect(await screen.findByRole('heading', { name: 'Email confirmed' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/verify-email', expect.objectContaining({ body: JSON.stringify({ token }) }));
-    expect(window.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/app');
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
