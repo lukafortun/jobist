@@ -34,7 +34,15 @@ export const APPLICATION_STATUSES = ["saved", "applied", "interview", "offer", "
  * - `rejected`: refused by the company;
  * - `withdrawn`: abandoned by the user.
  */
-export const ApplicationStatus = Type.Union(APPLICATION_STATUSES.map((status) => Type.Literal(status)));
+export const ApplicationStatus = Type.Union([
+  Type.Literal("saved"),
+  Type.Literal("applied"),
+  Type.Literal("interview"),
+  Type.Literal("offer"),
+  Type.Literal("accepted"),
+  Type.Literal("rejected"),
+  Type.Literal("withdrawn"),
+]);
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 /** Calendar date, `YYYY-MM-DD` (no time, no time zone). */

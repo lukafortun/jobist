@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "hash-wasm": "^4.12.0"
+    "@jobist/shared": "workspace:*",
+    "hash-wasm": "^4.12.0",
+    "typebox": "^1.3.34"
   }
 }

@@ -1,7 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import type { Static } from 'typebox';
 import { Value } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 import {
+  APPLICATION_STATUSES,
+  ApplicationStatus,
   APPLICATION_CONTENT_MAX_BYTES,
   APPLICATION_CONTENT_VERSION,
   ApplicationContent,
@@ -68,5 +71,15 @@ describe('UpdateApplicationRequest', () => {
   it('requires the revision being modified', () => {
     expect(Value.Check(UpdateApplicationRequest, { ...envelope, revision: 3 })).toBe(true);
     expect(Value.Check(UpdateApplicationRequest, envelope)).toBe(false);
+  });
+});
+
+describe('ApplicationStatus', () => {
+  it('matches APPLICATION_STATUSES exactly', () => {
+    for (const status of APPLICATION_STATUSES) expect(Value.Check(ApplicationStatus, status)).toBe(true);
+    expect(Value.Check(ApplicationStatus, 'ghosted')).toBe(false);
+    // Compile-time check: the static type is the union of the statuses, not `never`.
+    const status: Static<typeof ApplicationStatus> = APPLICATION_STATUSES[0];
+    expect(status).toBe('saved');
   });
 });
