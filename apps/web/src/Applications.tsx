@@ -1,23 +1,17 @@
 import { deriveApplicationKeys, type ApplicationKeys } from '@jobist/crypto';
 import { APPLICATION_CONTENT_VERSION, APPLICATION_STATUSES, type ApplicationContent, type ApplicationStatus } from '@jobist/shared';
 import { useEffect, useState, type SubmitEvent } from 'react';
-import { ApiError } from './lib/api';
+import { useI18n } from './i18n';
 import type { Session } from './lib/auth';
 import { createApplication, findDuplicates, loadApplications, type ApplicationRow } from './lib/applications';
-
-const errorMessage = (error: unknown) => {
-  if (error instanceof ApiError && error.code === 'too_many_requests') return 'Too many requests. Wait a minute and try again.';
-  if (error instanceof ApiError) return `Server error (${String(error.status)} ${error.code}).`;
-  if (error instanceof TypeError) return 'Server unreachable.';
-  if (error instanceof Error && error.message === 'invalid_content') return 'Some fields are invalid.';
-  return 'Unexpected error.';
-};
+import { describeError } from './lib/errors';
 
 /** Table of the user's applications, decrypted in the browser, with a form to add one. */
 export function Applications({ session }: { session: Session }) {
+  const { t } = useI18n();
   const [keys, setKeys] = useState<ApplicationKeys | null>(null);
   const [rows, setRows] = useState<ApplicationRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
 
   useEffect(() => {
     // Ignores the result if the session changed (or the panel was unmounted) in the meantime.
@@ -30,7 +24,7 @@ export function Applications({ session }: { session: Session }) {
         setKeys(derived);
         setRows(loaded);
       } catch (e) {
-        if (!controller.signal.aborted) setError(errorMessage(e));
+        if (!controller.signal.aborted) setFailure({ error: e });
       }
     })();
     return () => {
@@ -38,12 +32,12 @@ export function Applications({ session }: { session: Session }) {
     };
   }, [session]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!keys || !rows) return <p>Loading applications…</p>;
+  if (failure) return <p role="alert">{describeError(t, failure.error)}</p>;
+  if (!keys || !rows) return <p>{t('applications.loading')}</p>;
 
   return (
     <section>
-      <h2>Applications ({rows.length})</h2>
+      <h2>{t('applications.title', { count: rows.length })}</h2>
       <ApplicationsTable rows={rows} />
       <AddApplicationForm
         session={session}
@@ -57,21 +51,18 @@ export function Applications({ session }: { session: Session }) {
   );
 }
 
+const COLUMNS = ['company', 'position', 'status', 'location', 'salary', 'appliedAt', 'url', 'notes', 'updatedAt'] as const;
+
 function ApplicationsTable({ rows }: { rows: ApplicationRow[] }) {
-  if (rows.length === 0) return <p>No applications yet.</p>;
+  const { t, formatDate } = useI18n();
+  if (rows.length === 0) return <p>{t('applications.empty')}</p>;
   return (
     <table>
       <thead>
         <tr>
-          <th>Company</th>
-          <th>Position</th>
-          <th>Status</th>
-          <th>Location</th>
-          <th>Salary</th>
-          <th>Applied</th>
-          <th>Posting</th>
-          <th>Notes</th>
-          <th>Updated</th>
+          {COLUMNS.map((column) => (
+            <th key={column}>{t(`applications.columns.${column}`)}</th>
+          ))}
         </tr>
       </thead>
       <tbody>
@@ -81,23 +72,24 @@ function ApplicationsTable({ rows }: { rows: ApplicationRow[] }) {
               <>
                 <td>{content.company}</td>
                 <td>{content.position}</td>
-                <td>{content.status}</td>
+                <td>{t(`applications.status.${content.status}`)}</td>
                 <td>{content.location}</td>
                 <td>{content.salary}</td>
-                <td>{content.appliedAt}</td>
+                {/* A calendar date (YYYY-MM-DD), read as UTC so it shows the same day in every time zone. */}
+                <td>{content.appliedAt && formatDate(content.appliedAt, { dateStyle: 'medium', timeZone: 'UTC' })}</td>
                 <td>
                   {content.url && (
                     <a href={content.url} target="_blank" rel="noreferrer noopener">
-                      link
+                      {t('applications.link')}
                     </a>
                   )}
                 </td>
                 <td>{content.notes}</td>
               </>
             ) : (
-              <td colSpan={8}>Unable to decrypt this application.</td>
+              <td colSpan={8}>{t('applications.undecryptable')}</td>
             )}
-            <td>{new Date(application.updatedAt).toLocaleString()}</td>
+            <td>{formatDate(application.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}</td>
           </tr>
         ))}
       </tbody>
@@ -149,6 +141,7 @@ function AddApplicationForm({
   rows: ApplicationRow[];
   onAdded: (row: ApplicationRow) => void;
 }) {
+  const { t } = useI18n();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -169,7 +162,7 @@ function AddApplicationForm({
       const duplicates = findDuplicates(rows, content.url);
       if (duplicates.length > 0) {
         const names = duplicates.map(({ content: c }) => `${c?.company ?? '?'} (${c?.position ?? '?'})`).join(', ');
-        setDuplicateWarning(`This posting is already saved: ${names}. Submit again to add it anyway.`);
+        setDuplicateWarning(t('applications.form.duplicate', { names }));
         return;
       }
     }
@@ -180,16 +173,16 @@ function AddApplicationForm({
       setForm(emptyForm);
       setDuplicateWarning(null);
     } catch (e) {
-      setError(errorMessage(e));
+      setError(describeError(t, e));
     } finally {
       setBusy(false);
     }
   };
 
-  const field = (label: string, name: keyof typeof emptyForm, props: Record<string, unknown> = {}) => (
+  const field = (name: Exclude<keyof typeof emptyForm, 'status' | 'notes'>, props: Record<string, unknown> = {}) => (
     <p>
       <label>
-        {label}{' '}
+        {t(`applications.form.${name}`)}{' '}
         <input
           value={form[name]}
           onChange={(e) => {
@@ -203,12 +196,12 @@ function AddApplicationForm({
 
   return (
     <form onSubmit={(e) => void submit(e)}>
-      <h3>Add an application</h3>
-      {field('Company', 'company', { required: true, maxLength: 200 })}
-      {field('Position', 'position', { required: true, maxLength: 200 })}
+      <h3>{t('applications.form.title')}</h3>
+      {field('company', { required: true, maxLength: 200 })}
+      {field('position', { required: true, maxLength: 200 })}
       <p>
         <label>
-          Status{' '}
+          {t('applications.form.status')}{' '}
           <select
             value={form.status}
             onChange={(e) => {
@@ -217,19 +210,19 @@ function AddApplicationForm({
           >
             {APPLICATION_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {t(`applications.status.${status}`)}
               </option>
             ))}
           </select>
         </label>
       </p>
-      {field('Posting URL', 'url', { type: 'url', maxLength: 2048, placeholder: 'https://…' })}
-      {field('Location', 'location', { maxLength: 200 })}
-      {field('Salary', 'salary', { maxLength: 200 })}
-      {field('Applied on', 'appliedAt', { type: 'date' })}
+      {field('url', { type: 'url', maxLength: 2048, placeholder: 'https://…' })}
+      {field('location', { maxLength: 200 })}
+      {field('salary', { maxLength: 200 })}
+      {field('appliedAt', { type: 'date' })}
       <p>
         <label>
-          Notes{' '}
+          {t('applications.form.notes')}{' '}
           <textarea
             value={form.notes}
             maxLength={20_000}
@@ -242,7 +235,7 @@ function AddApplicationForm({
       {duplicateWarning && <p role="status">{duplicateWarning}</p>}
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
-        {busy ? 'Saving…' : duplicateWarning ? 'Add anyway' : 'Add'}
+        {busy ? t('applications.form.saving') : duplicateWarning ? t('applications.form.addAnyway') : t('applications.form.add')}
       </button>
     </form>
   );

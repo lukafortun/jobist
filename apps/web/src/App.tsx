@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Applications } from './Applications';
-import { ApiError } from './lib/api';
+import { richText, useI18n } from './i18n';
 import {
   fetchMe,
   login,
@@ -8,11 +8,11 @@ import {
   register,
   unlock,
   verifyEmail,
-  WrongPasswordError,
   type Me,
   type RegisterResult,
   type Session,
 } from './lib/auth';
+import { describeError } from './lib/errors';
 import { VAULT_PATH } from './lib/routes';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
 
@@ -22,33 +22,12 @@ type View =
   | { name: 'register' }
   | { name: 'recovery-key'; session: Session; recoveryKey: string; isAdmin: boolean }
   | { name: 'check-email'; email: string; recoveryKey: string }
-  | { name: 'email-verified'; error: string | null }
+  // The raw error, translated when shown: the result is cached, and the language may change meanwhile.
+  | { name: 'email-verified'; failure: { error: unknown } | null }
   | { name: 'unlock'; me: Me }
   | { name: 'home'; session: Session };
 
 const MIN_PASSWORD_LENGTH = 12;
-
-const errorMessage = (error: unknown) => {
-  if (error instanceof WrongPasswordError) return 'Incorrect password.';
-  if (error instanceof ApiError) {
-    switch (error.code) {
-      case 'invalid_credentials':
-        return 'Incorrect email or password.';
-      case 'account_exists':
-        return 'An account already exists with this email.';
-      case 'registration_closed':
-        return 'Registration is closed on this instance.';
-      case 'too_many_requests':
-        return 'Too many attempts. Wait a minute and try again.';
-      case 'invalid_verification_token':
-        return 'This link is invalid or has expired. Sign up again to get a new one.';
-    }
-    if (error.status === 400) return 'Invalid data.';
-    return `Server error (${String(error.status)} ${error.code}).`;
-  }
-  if (error instanceof TypeError) return 'Server unreachable.';
-  return 'Unexpected error.';
-};
 
 /**
  * Activates the account of a verification link (`/verify#token=…`). Cached by token: React runs effects twice in
@@ -59,8 +38,8 @@ const verifyFromLink = (token: string) => {
   let result = verifications.get(token);
   if (!result) {
     result = verifyEmail(token).then(
-      (): View => ({ name: 'email-verified', error: null }),
-      (e: unknown): View => ({ name: 'email-verified', error: errorMessage(e) }),
+      (): View => ({ name: 'email-verified', failure: null }),
+      (error: unknown): View => ({ name: 'email-verified', failure: { error } }),
     );
     verifications.set(token, result);
   }
@@ -94,6 +73,7 @@ const resolveView = async (): Promise<View> => {
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 export function App() {
+  const { t } = useI18n();
   const [view, setView] = useState<View>({ name: 'loading' });
 
   useEffect(() => {
@@ -137,9 +117,9 @@ export function App() {
   return (
     <main>
       <h1>
-        <a href="/">Jobist</a>
+        <a href="/">{t('common.appName')}</a>
       </h1>
-      {view.name === 'loading' && <p>Loading…</p>}
+      {view.name === 'loading' && <p>{t('common.loading')}</p>}
       {view.name === 'login' && (
         <AuthForm
           mode="login"
@@ -166,11 +146,8 @@ export function App() {
       )}
       {view.name === 'recovery-key' && (
         <section>
-          <h2>Account created{view.isAdmin ? ' (administrator)' : ''}</h2>
-          <p>
-            Here is your recovery key. It lets you get your data back if you forget your password. Write it down
-            somewhere safe: it will never be shown again, and no one can retrieve it for you.
-          </p>
+          <h2>{t(view.isAdmin ? 'auth.recoveryKey.createdAdmin' : 'auth.recoveryKey.created')}</h2>
+          <p>{t('auth.recoveryKey.explanation')}</p>
           <pre>{view.recoveryKey}</pre>
           <button
             type="button"
@@ -178,21 +155,15 @@ export function App() {
               enter(view.session);
             }}
           >
-            I've saved my key
+            {t('auth.recoveryKey.saved')}
           </button>
         </section>
       )}
       {view.name === 'check-email' && (
         <section>
-          <h2>Check your inbox</h2>
-          <p>
-            We sent a link to <strong>{view.email}</strong>. Open it to activate your account. (If this address already
-            has an account, you will get an email saying so instead.)
-          </p>
-          <p>
-            Meanwhile, here is your recovery key. It lets you get your data back if you forget your password. Write it
-            down somewhere safe: it will never be shown again, and no one can retrieve it for you.
-          </p>
+          <h2>{t('auth.checkEmail.title')}</h2>
+          <p>{richText(t('auth.checkEmail.text'), { email: <strong>{view.email}</strong> })}</p>
+          <p>{t('auth.recoveryKey.meanwhile')}</p>
           <pre>{view.recoveryKey}</pre>
           <button
             type="button"
@@ -200,30 +171,36 @@ export function App() {
               setView({ name: 'login' });
             }}
           >
-            I've saved my key
+            {t('auth.recoveryKey.saved')}
           </button>
         </section>
       )}
       {view.name === 'email-verified' && (
         <section>
-          <h2>{view.error ? 'Activation failed' : 'Email confirmed'}</h2>
-          <p role={view.error ? 'alert' : undefined}>{view.error ?? 'Your account is ready. You can now log in.'}</p>
+          <h2>{t(view.failure ? 'auth.emailVerified.failed' : 'auth.emailVerified.title')}</h2>
+          <p role={view.failure ? 'alert' : undefined}>
+            {view.failure ? describeError(t, view.failure.error) : t('auth.emailVerified.ready')}
+          </p>
           <button
             type="button"
             onClick={() => {
-              setView(view.error ? { name: 'register' } : { name: 'login' });
+              setView(view.failure ? { name: 'register' } : { name: 'login' });
             }}
           >
-            {view.error ? 'Sign up' : 'Log in'}
+            {t(view.failure ? 'auth.register.submit' : 'auth.login.submit')}
           </button>
         </section>
       )}
       {view.name === 'unlock' && <UnlockForm me={view.me} onUnlocked={enter} onLogOut={() => void logOut()} />}
       {view.name === 'home' && (
         <section>
-          <h2>Logged in</h2>
+          <h2>{t('vault.loggedIn')}</h2>
           <p>
-            {view.session.email} (id {view.session.userId}, key version {view.session.dekVersion})
+            {t('vault.account', {
+              email: view.session.email,
+              id: view.session.userId,
+              version: view.session.dekVersion,
+            })}
           </p>
           <button
             type="button"
@@ -232,10 +209,10 @@ export function App() {
               clearSession();
             }}
           >
-            Lock
+            {t('vault.lock')}
           </button>{' '}
           <button type="button" onClick={() => void logOut(view.session)}>
-            Log out
+            {t('vault.logOut')}
           </button>
           <Applications session={view.session} />
         </section>
@@ -245,6 +222,7 @@ export function App() {
 }
 
 function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (session: Session) => void; onLogOut: () => void }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -257,18 +235,18 @@ function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (session
       await nextFrame();
       onUnlocked(await unlock(me, password));
     } catch (e) {
-      setError(errorMessage(e));
+      setError(describeError(t, e));
       setBusy(false);
     }
   };
 
   return (
     <form onSubmit={(e) => void submit(e)}>
-      <h2>Unlock</h2>
-      <p>Logged in as {me.email}. Enter your password to unlock your data.</p>
+      <h2>{t('auth.unlock.title')}</h2>
+      <p>{t('auth.unlock.text', { email: me.email })}</p>
       <p>
         <label>
-          Password{' '}
+          {t('auth.password')}{' '}
           <input
             type="password"
             required
@@ -283,10 +261,10 @@ function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (session
       </p>
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
-        {busy ? 'Deriving keys…' : 'Unlock'}
+        {busy ? t('auth.deriving') : t('auth.unlock.submit')}
       </button>{' '}
       <button type="button" onClick={onLogOut} disabled={busy}>
-        Log out
+        {t('vault.logOut')}
       </button>
     </form>
   );
@@ -301,18 +279,20 @@ type AuthFormProps =
     };
 
 function AuthForm(props: AuthFormProps) {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isRegister = props.mode === 'register';
+  const texts = isRegister ? 'auth.register' : 'auth.login';
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     if (isRegister && password !== confirm) {
-      setError('Passwords do not match.');
+      setError(t('auth.passwordMismatch'));
       return;
     }
     setBusy(true);
@@ -321,23 +301,23 @@ function AuthForm(props: AuthFormProps) {
       if (props.mode === 'register') props.onRegistered(await register(email, password), email);
       else props.onDone(await login(email, password));
     } catch (e) {
-      setError(errorMessage(e));
+      setError(describeError(t, e));
       setBusy(false);
     }
   };
 
   return (
     <form onSubmit={(e) => void submit(e)}>
-      <h2>{isRegister ? 'Sign up' : 'Log in'}</h2>
+      <h2>{t(`${texts}.title`)}</h2>
       <p>
         <label>
-          Email{' '}
+          {t('auth.email')}{' '}
           <input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); }} />
         </label>
       </p>
       <p>
         <label>
-          Password{' '}
+          {t('auth.password')}{' '}
           <input
             type="password"
             required
@@ -351,7 +331,7 @@ function AuthForm(props: AuthFormProps) {
       {isRegister && (
         <p>
           <label>
-            Confirm password{' '}
+            {t('auth.confirmPassword')}{' '}
             <input
               type="password"
               required
@@ -364,10 +344,10 @@ function AuthForm(props: AuthFormProps) {
       )}
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
-        {busy ? 'Deriving keys…' : isRegister ? 'Sign up' : 'Log in'}
+        {busy ? t('auth.deriving') : t(`${texts}.submit`)}
       </button>{' '}
       <button type="button" onClick={props.onSwitch} disabled={busy}>
-        {isRegister ? 'I already have an account' : 'Create an account'}
+        {t(`${texts}.switch`)}
       </button>
     </form>
   );

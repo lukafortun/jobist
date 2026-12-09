@@ -1,27 +1,34 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Landing } from './Landing';
 import { isVaultPath, VAULT_PATH } from './lib/routes';
+import { renderWithI18n } from './test-utils';
 
 describe('Landing', () => {
   it('leads to the vault', () => {
-    render(<Landing />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suivez votre recherche d’emploi');
-    const links = screen.getAllByRole('link', { name: 'Ouvrir le coffre' });
+    renderWithI18n(<Landing />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Track your job search');
+    const links = screen.getAllByRole('link', { name: 'Open vault' });
     expect(links).toHaveLength(2);
     links.forEach((link) => {
       expect(link).toHaveAttribute('href', VAULT_PATH);
     });
   });
 
+  it('is translated', () => {
+    renderWithI18n(<Landing />, 'fr');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suivez votre recherche d’emploi');
+    expect(screen.getAllByRole('link', { name: 'Ouvrir le coffre' })).toHaveLength(2);
+  });
+
   it('points the extension links to its description until it is published', () => {
-    render(<Landing />);
-    expect(screen.getByRole('link', { name: 'Obtenir l’extension' })).toHaveAttribute('href', '#extension');
-    expect(document.getElementById('extension')).toHaveTextContent("Depuis n'importe quel site");
+    renderWithI18n(<Landing />);
+    expect(screen.getByRole('link', { name: 'Get the extension' })).toHaveAttribute('href', '#extension');
+    expect(document.getElementById('extension')).toHaveTextContent('From any site');
   });
 
   it('shows the self-hosting commands', () => {
-    render(<Landing />);
+    renderWithI18n(<Landing />);
     expect(screen.getByText('$ docker compose up -d')).toBeInTheDocument();
   });
 });
