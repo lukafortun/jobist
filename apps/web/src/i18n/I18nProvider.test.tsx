@@ -41,17 +41,17 @@ describe('I18nProvider', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('falls back to French when no browser language is supported', () => {
+  it('falls back to English when no browser language is supported', () => {
     browserLanguages(['de-DE']);
     render(<I18nProvider><Probe /></I18nProvider>);
-    expect(screen.getByTestId('locale')).toHaveTextContent('fr');
+    expect(screen.getByTestId('locale')).toHaveTextContent('en');
   });
 
   it('prefers the saved choice over the browser language', () => {
-    browserLanguages(['fr-FR']);
-    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    browserLanguages(['en-US']);
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'fr');
     render(<I18nProvider><Probe /></I18nProvider>);
-    expect(screen.getByTestId('locale')).toHaveTextContent('en');
+    expect(screen.getByTestId('locale')).toHaveTextContent('fr');
   });
 
   it('saves a change and applies it to <html lang> and formatters', () => {
