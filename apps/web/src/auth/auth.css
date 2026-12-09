@@ -130,6 +130,88 @@
   background: var(--beige-tint);
 }
 
+/* Live checks of the sign-up form */
+
+.auth-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.auth .auth-input[aria-invalid='true']:focus-visible {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+/* Always in the page (so screen readers announce changes), takes no room while empty. */
+.auth-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.auth-message:empty {
+  display: none;
+}
+
+.auth-message[data-tone='error'] {
+  color: var(--danger);
+}
+
+.auth-message[data-tone='success'] {
+  color: var(--brown);
+}
+
+.auth-message[data-tone='success']::before {
+  content: '✓';
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.auth-rules {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.auth-rules p {
+  margin-bottom: 4px;
+  opacity: 0.8;
+}
+
+.auth-rules ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-rules li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.15s;
+}
+
+.auth-rules li svg {
+  flex-shrink: 0;
+}
+
+.auth-rules li[data-state='pending'] {
+  opacity: 0.75;
+}
+
+.auth-rules li[data-state='met'] svg {
+  color: var(--orange);
+}
+
+.auth-rules li[data-state='unmet'] {
+  color: var(--danger);
+  font-weight: 500;
+}
+
 /* Messages */
 
 .auth-alert {

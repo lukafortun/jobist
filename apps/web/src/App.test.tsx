@@ -85,10 +85,11 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Sign up', level: 1 })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Correct horse 42!' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'something else!' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Sign up' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Passwords do not match.');
+    expect(screen.getByText('Passwords do not match.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirm password')).toHaveFocus();
   });
 });
 
