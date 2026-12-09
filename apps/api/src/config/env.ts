@@ -5,6 +5,18 @@
  */
 import "dotenv/config";
 
+/** Email sending, for the verification of new accounts. */
+export interface MailConfig {
+  /** SMTP connection URL (`SMTP_URL`), e.g. `smtps://user:password@smtp.example.com:465`. */
+  smtpUrl: string;
+  /** Sender address (`MAIL_FROM`), e.g. `Jobist <no-reply@example.com>`. */
+  from: string;
+  /** Public URL of the web app (`PUBLIC_URL`), used in the links sent by email. No trailing slash. */
+  publicUrl: string;
+  /** Lifetime of a verification link, in seconds (`EMAIL_VERIFICATION_TTL_SECONDS`, default 24 hours). */
+  verificationTtlSeconds: number;
+}
+
 /** Server configuration. See `.env.example` for the matching environment variables. */
 export interface Config {
   /** PostgreSQL connection URL (`DATABASE_URL`). */
@@ -23,6 +35,11 @@ export interface Config {
   recoveryTokenTtlSeconds: number;
   /** Sets the `Secure` flag on cookies; enabled when `NODE_ENV` is `production`. */
   secureCookies: boolean;
+  /**
+   * Email sending. When set, new accounts must verify their email address, and registration no longer reveals
+   * whether an account exists. When `null` (no `SMTP_URL`), accounts are created immediately.
+   */
+  mail: MailConfig | null;
 }
 
 const required = (name: string): string => {
@@ -31,10 +48,25 @@ const required = (name: string): string => {
   return value;
 };
 
+/** Reads the email configuration: `null` without `SMTP_URL`, otherwise `MAIL_FROM` and `PUBLIC_URL` are required. */
+const loadMailConfig = (): MailConfig | null => {
+  const smtpUrl = process.env.SMTP_URL;
+  if (!smtpUrl) return null;
+  const publicUrl = required("PUBLIC_URL");
+  if (!/^https?:\/\//.test(publicUrl)) throw new Error("PUBLIC_URL must start with http:// or https://");
+  return {
+    smtpUrl,
+    from: required("MAIL_FROM"),
+    publicUrl: publicUrl.replace(/\/+$/, ""),
+    verificationTtlSeconds: Number(process.env.EMAIL_VERIFICATION_TTL_SECONDS ?? 60 * 60 * 24),
+  };
+};
+
 /**
  * Reads and validates the configuration.
  *
- * @throws Error if a required variable is missing, or if `PRELOGIN_SECRET` is shorter than 32 characters.
+ * @throws Error if a required variable is missing, if `PRELOGIN_SECRET` is shorter than 32 characters, or if
+ *   `SMTP_URL` is set without `MAIL_FROM` and `PUBLIC_URL`.
  */
 export const loadConfig = (): Config => {
   const preloginSecret = required("PRELOGIN_SECRET");
@@ -49,5 +81,6 @@ export const loadConfig = (): Config => {
     sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS ?? 60 * 60 * 24 * 30),
     recoveryTokenTtlSeconds: Number(process.env.RECOVERY_TOKEN_TTL_SECONDS ?? 60 * 15),
     secureCookies: process.env.NODE_ENV === "production",
+    mail: loadMailConfig(),
   };
 };

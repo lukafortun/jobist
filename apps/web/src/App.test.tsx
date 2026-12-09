@@ -82,3 +82,40 @@ describe('App', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Passwords do not match.');
   });
 });
+
+describe('email verification link', () => {
+  const visit = (path: string) => {
+    window.history.pushState(null, '', path);
+  };
+  afterEach(() => {
+    visit('/');
+  });
+
+  it('activates the account, then offers to log in', async () => {
+    const token = 'a'.repeat(64);
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ userId: me.userId, isAdmin: false }), { status: 201 })));
+    vi.stubGlobal('fetch', fetchMock);
+    visit(`/verify#token=${token}`);
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Email confirmed' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/verify-email', expect.objectContaining({ body: JSON.stringify({ token }) }));
+    expect(window.location.pathname).toBe('/');
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('explains an expired link', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ message: 'invalid_verification_token' }), { status: 401 }))),
+    );
+    visit(`/verify#token=${'b'.repeat(64)}`);
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Activation failed' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('invalid or has expired');
+  });
+});

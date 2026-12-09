@@ -83,13 +83,15 @@ const openSession = async (email: string, authKey: Uint8Array, kek: CryptoKey): 
   return { userId: res.userId, email, dekVersion: res.dekVersion, dek };
 };
 
-/**
- * Creates the account, then logs in.
- *
- * @returns The session, whether the account is the instance's admin, and the formatted recovery key,
- *   which must be shown to the user: it is never stored anywhere.
- */
-export async function register(email: string, password: string) {
+/** Result of {@link register}. In both cases, `recoveryKey` must be shown to the user: it is never stored anywhere. */
+export type RegisterResult =
+  /** Account created and logged in (the server has no email configured). */
+  | { kind: 'created'; session: Session; isAdmin: boolean; recoveryKey: string }
+  /** Email verification is on: a link was sent, the account exists once it is opened. */
+  | { kind: 'verification-sent'; recoveryKey: string };
+
+/** Creates the account, then logs in; or, if the server verifies emails, sends the verification link. */
+export async function register(email: string, password: string): Promise<RegisterResult> {
   // Only the Argon2 parameters are reused: a new account gets its own random salt.
   const { kdfParams } = await post<PreloginResponse>('/auth/prelogin', { email });
   const kdfSalt = randomBytes(16);
@@ -103,7 +105,7 @@ export async function register(email: string, password: string) {
   const recoveryWrap = await wrapDek(dek, recovery.kek);
   dek.fill(0);
 
-  const { isAdmin } = await post<RegisterResponse>('/auth/register', {
+  const res = await post<RegisterResponse | { verificationSent: true }>('/auth/register', {
     userId: crypto.randomUUID(),
     email,
     authKey: toB64(authKey),
@@ -114,8 +116,15 @@ export async function register(email: string, password: string) {
     },
   });
 
+  if ('verificationSent' in res) return { kind: 'verification-sent', recoveryKey: formatRecoveryKey(recoveryKey) };
+
   const session = await openSession(email, authKey, kek);
-  return { session, isAdmin, recoveryKey: formatRecoveryKey(recoveryKey) };
+  return { kind: 'created', session, isAdmin: res.isAdmin, recoveryKey: formatRecoveryKey(recoveryKey) };
+}
+
+/** Activates a pending account with the token of the link sent by email. */
+export async function verifyEmail(token: string): Promise<void> {
+  await post<RegisterResponse>('/auth/verify-email', { token });
 }
 
 /** Returns the account of the current server session. Throws an `ApiError` 401 if there is none. */

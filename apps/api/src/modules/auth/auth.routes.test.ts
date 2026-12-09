@@ -21,6 +21,7 @@ const baseConfig: Config = {
   sessionTtlSeconds: 3600,
   recoveryTokenTtlSeconds: 900,
   secureCookies: false,
+  mail: null,
 };
 
 const client = new PGlite();

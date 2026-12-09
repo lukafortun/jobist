@@ -50,6 +50,10 @@ services:
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-true}
       # production = cookies with the Secure flag: fine on http://localhost, needs HTTPS elsewhere.
       NODE_ENV: ${NODE_ENV:-production}
+      # Email verification of new accounts: off while SMTP_URL is empty.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Jobist <no-reply@localhost>}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:
@@ -66,6 +70,15 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Fake SMTP server to test emails locally: `docker compose --profile mail up -d` with SMTP_URL=smtp://mailpit:1025,
+  # then read the emails on http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mail"]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     restart: unless-stopped
 
 volumes:

@@ -13,6 +13,8 @@ interface Account { userId: string; email: string; authKey: string; recoveryAuth
 /** In-memory fake of the /auth endpoints, with weak Argon2 parameters to keep the tests fast. */
 const fakeServer = () => {
   const accounts = new Map<string, Account>();
+  /** When `true`, registration answers like a server with email verification on. */
+  const state = { verificationOn: false };
   const kdfParams = { alg: 'argon2id', m: 1024, t: 1, p: 1 };
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -28,6 +30,7 @@ const fakeServer = () => {
         const a = body as unknown as Account;
         if (accounts.has(a.email)) return json(409, { message: 'account_exists' });
         accounts.set(a.email, a);
+        if (state.verificationOn) return json(202, { verificationSent: true });
         return json(201, { userId: a.userId, isAdmin: accounts.size === 1 });
       }
       case '/api/auth/login':
@@ -36,7 +39,16 @@ const fakeServer = () => {
     }
     return json(404, { message: 'not_found' });
   };
-  return { accounts, fetch };
+  return {
+    accounts,
+    fetch,
+    get verificationOn() {
+      return state.verificationOn;
+    },
+    set verificationOn(value: boolean) {
+      state.verificationOn = value;
+    },
+  };
 };
 
 let server: ReturnType<typeof fakeServer>;
@@ -46,9 +58,16 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** Registers on a server without email verification: the account is created and logged in. */
+const registerCreated = async (email: string, password: string) => {
+  const result = await register(email, password);
+  if (result.kind !== 'created') throw new Error(`expected a created account, got ${result.kind}`);
+  return result;
+};
+
 describe('register', () => {
   it('sends well-formed keys and wraps, then opens a session', async () => {
-    const { session, isAdmin, recoveryKey } = await register('a@example.com', 'correct horse battery');
+    const { session, isAdmin, recoveryKey } = await registerCreated('a@example.com', 'correct horse battery');
     const account = server.accounts.get('a@example.com')!;
 
     expect(isAdmin).toBe(true);
@@ -67,6 +86,15 @@ describe('register', () => {
     expect(await unwrapDek(fromB64(wrappedKey), recovery.kek, fromB64(iv))).toEqual(session.dek);
   });
 
+  it('does not log in when the server sends a verification email', async () => {
+    server.verificationOn = true;
+    const result = await register('a@example.com', 'correct horse battery');
+
+    expect(result.kind).toBe('verification-sent');
+    expect(parseRecoveryKey(result.recoveryKey)).not.toBeNull();
+    expect(server.fetch.mock.calls.map(([url]) => url)).not.toContain('/api/auth/login');
+  });
+
   it('reports an existing account', async () => {
     await register('a@example.com', 'correct horse battery');
     await expect(register('a@example.com', 'other password!')).rejects.toEqual(new ApiError(409, 'account_exists'));
@@ -75,7 +103,7 @@ describe('register', () => {
 
 describe('login', () => {
   it('unlocks the same DEK as at registration', async () => {
-    const registered = await register('a@example.com', 'correct horse battery');
+    const registered = await registerCreated('a@example.com', 'correct horse battery');
     const session = await login('a@example.com', 'correct horse battery');
     expect(session.dek).toEqual(registered.session.dek);
   });
@@ -88,7 +116,7 @@ describe('login', () => {
 
 describe('unlock', () => {
   const meOf = async () => {
-    const { session } = await register('a@example.com', 'correct horse battery');
+    const { session } = await registerCreated('a@example.com', 'correct horse battery');
     const account = server.accounts.get('a@example.com')!;
     const me = { userId: account.userId, email: account.email, isAdmin: true, dekVersion: 1, wrap: account.wraps.password };
     return { session, me: me as Me };

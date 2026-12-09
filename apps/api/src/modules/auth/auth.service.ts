@@ -10,9 +10,11 @@ import { createHmac } from "node:crypto";
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Config } from "../../config/env";
 import type { Db } from "../../db/client";
-import { deviceTokens, keyWraps, recoveryTokens, sessions, users } from "../../db/schema";
+import { deviceTokens, keyWraps, pendingRegistrations, recoveryTokens, sessions, users } from "../../db/schema";
 import { hashSecret, hashToken, newToken, verifySecret } from "../../lib/crypto";
 import { HttpError } from "../../lib/http-error";
+import type { Mail, Mailer } from "../../lib/mailer";
+import { logger } from "../../logger";
 import type {
   KdfParams,
   LoginResponse,
@@ -23,6 +25,7 @@ import type {
   RecoveryResponse,
   RegisterRequest,
   RegisterResponse,
+  VerificationSentResponse,
   Wraps,
 } from "./auth.schemas";
 
@@ -68,6 +71,46 @@ const wrapRows = (userId: string, dekVersion: number, { password, recovery }: Wr
   },
 ];
 
+/** Transaction handle, as passed to the callback of `db.transaction`. */
+type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** An account to create, with its secrets already hashed and its email normalized. */
+interface NewAccount {
+  userId: string;
+  email: string;
+  authHash: string;
+  recoveryAuthHash: string;
+  wraps: Wraps;
+}
+
+/** Email with the link that activates a pending registration. The token is in the fragment: never sent to a server. */
+const verificationMail = (to: string, publicUrl: string, token: string): Mail => ({
+  to,
+  subject: "Confirm your Jobist account",
+  text: [
+    "Someone (hopefully you) created a Jobist account with this email address.",
+    "",
+    "To activate it, open this link:",
+    `${publicUrl}/verify#token=${token}`,
+    "",
+    "If you did not sign up, ignore this email: no account will be created.",
+  ].join("\n"),
+});
+
+/** Email sent instead of a verification link when the address already has an account. */
+const alreadyRegisteredMail = (to: string, publicUrl: string): Mail => ({
+  to,
+  subject: "Sign-up attempt on your Jobist account",
+  text: [
+    "Someone tried to create a Jobist account with this email address, which already has one.",
+    "",
+    `If it was you, log in instead: ${publicUrl}`,
+    "If you forgot your password, use your recovery key.",
+    "",
+    "If it was not you, you can ignore this email: your account was not changed.",
+  ].join("\n"),
+});
+
 /** SQL condition matching an unexpired recovery token. */
 const validRecoveryToken = (token: string) =>
   and(eq(recoveryTokens.token_hash, hashToken(fromB64(token))), gt(recoveryTokens.expires_at, sql`now()`));
@@ -78,9 +121,13 @@ const validRecoveryToken = (token: string) =>
  * Errors meant for the client are thrown as {@link "lib/http-error"!HttpError}; the error handler of `server.ts` turns them into HTTP responses.
  */
 export class AuthService {
+  /**
+   * @param mailer - Required when `config.mail` is set: sends the verification and warning emails of registration.
+   */
   constructor(
     private readonly db: Db,
     private readonly config: Config,
+    private readonly mailer: Mailer | null = null,
   ) {}
 
   /**
@@ -100,37 +147,118 @@ export class AuthService {
   }
 
   /**
-   * Creates an account with its two DEK wraps (password and recovery), at DEK version 1.
+   * Registers an account. Two modes, depending on whether email sending is configured (`config.mail`):
+   *
+   * - **without email**: creates the account right away, with its two DEK wraps at DEK version 1 (201).
+   * - **with email**: answers {@link VerificationSentResponse} (202) in every case, so the response does not reveal
+   *   whether the email already has an account. If it is free, the registration is kept pending and a verification
+   *   link is sent ({@link verifyEmail} creates the account). If it is taken, its owner is warned by email instead.
    *
    * The very first account becomes admin, and is accepted even when registration is closed.
    *
    * @throws {@link "lib/http-error"!HttpError} 403 `registration_closed` if registration is closed and an account already exists.
-   * @throws {@link "lib/http-error"!HttpError} 409 `account_exists` if the email or user ID is already taken.
+   * @throws {@link "lib/http-error"!HttpError} 409 `account_exists` (without email only) if the email or user ID is already taken.
    */
-  public async register({ userId, email, authKey, recoveryAuthKey, wraps }: RegisterRequest): Promise<RegisterResponse> {
+  public async register(req: RegisterRequest): Promise<RegisterResponse | VerificationSentResponse> {
+    // Hashed first, in both modes and for taken emails too: the response time does not depend on the email.
     const [authHash, recoveryAuthHash] = await Promise.all([
-      hashSecret(fromB64(authKey)),
-      hashSecret(fromB64(recoveryAuthKey)),
+      hashSecret(fromB64(req.authKey)),
+      hashSecret(fromB64(req.recoveryAuthKey)),
     ]);
+    const account = { userId: req.userId, email: normalizeEmail(req.email), authHash, recoveryAuthHash, wraps: req.wraps };
 
-    return this.db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${REGISTER_LOCK})`);
+    if (!this.config.mail) return this.db.transaction((tx) => this.insertAccount(tx, account));
 
-      const isFirst = (await tx.$count(users)) === 0;
-      if (!isFirst && !this.config.registrationOpen) throw new HttpError(403, "registration_closed");
+    // Same answer for every email, decided before looking at it.
+    if (!this.config.registrationOpen && (await this.db.$count(users)) > 0) {
+      throw new HttpError(403, "registration_closed");
+    }
+    if (await this.findUser(account.email)) {
+      this.sendInBackground(alreadyRegisteredMail(account.email, this.config.mail.publicUrl));
+      return { verificationSent: true };
+    }
 
-      const taken = await tx.$count(users, or(eq(users.id, userId), eq(users.email, normalizeEmail(email))));
-      if (taken > 0) throw new HttpError(409, "account_exists");
-
-      await tx.insert(users).values({
-        id: userId,
-        email: normalizeEmail(email),
+    const token = newToken();
+    const expiresAt = new Date(Date.now() + this.config.mail.verificationTtlSeconds * 1000);
+    await this.db.transaction(async (tx) => {
+      // One pending registration per email: the latest one wins.
+      await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.email, account.email));
+      await tx.insert(pendingRegistrations).values({
+        token_hash: hashToken(token),
+        user_id: account.userId,
+        email: account.email,
         auth_hash: authHash,
         recovery_auth_hash: recoveryAuthHash,
-        is_admin: isFirst,
+        wraps: account.wraps,
+        expires_at: expiresAt,
       });
-      await tx.insert(keyWraps).values(wrapRows(userId, 1, wraps));
-      return { userId, isAdmin: isFirst };
+    });
+    this.sendInBackground(verificationMail(account.email, this.config.mail.publicUrl, token.toString("hex")));
+    return { verificationSent: true };
+  }
+
+  /**
+   * Consumes a verification token and creates the pending account.
+   *
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_verification_token` if the token is unknown, expired, or already used.
+   * @throws {@link "lib/http-error"!HttpError} 403 `registration_closed` if registration was closed in the meantime.
+   * @throws {@link "lib/http-error"!HttpError} 409 `account_exists` if the email was registered in the meantime.
+   */
+  public async verifyEmail(token: string): Promise<RegisterResponse> {
+    return this.db.transaction(async (tx) => {
+      // Atomic delete: a token works once. Rolled back with the rest if the account cannot be created.
+      const [pending] = await tx
+        .delete(pendingRegistrations)
+        .where(
+          and(
+            eq(pendingRegistrations.token_hash, hashToken(Buffer.from(token, "hex"))),
+            gt(pendingRegistrations.expires_at, sql`now()`),
+          ),
+        )
+        .returning();
+      if (!pending) throw new HttpError(401, "invalid_verification_token");
+      return this.insertAccount(tx, {
+        userId: pending.user_id,
+        email: pending.email,
+        authHash: pending.auth_hash,
+        recoveryAuthHash: pending.recovery_auth_hash,
+        wraps: pending.wraps as Wraps,
+      });
+    });
+  }
+
+  /**
+   * Inserts an account and its wraps at DEK version 1. Registrations are serialized with an advisory lock, so only
+   * one account can become the first admin.
+   */
+  private async insertAccount(
+    tx: Transaction,
+    { userId, email, authHash, recoveryAuthHash, wraps }: NewAccount,
+  ): Promise<RegisterResponse> {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${REGISTER_LOCK})`);
+
+    const isFirst = (await tx.$count(users)) === 0;
+    if (!isFirst && !this.config.registrationOpen) throw new HttpError(403, "registration_closed");
+
+    const taken = await tx.$count(users, or(eq(users.id, userId), eq(users.email, email)));
+    if (taken > 0) throw new HttpError(409, "account_exists");
+
+    await tx.insert(users).values({
+      id: userId,
+      email,
+      auth_hash: authHash,
+      recovery_auth_hash: recoveryAuthHash,
+      is_admin: isFirst,
+    });
+    await tx.insert(keyWraps).values(wrapRows(userId, 1, wraps));
+    return { userId, isAdmin: isFirst };
+  }
+
+  /** Sends an email without waiting for it, so the response time does not depend on the SMTP server. */
+  private sendInBackground(mail: Mail) {
+    if (!this.mailer) throw new Error("Email is configured but no mailer was provided");
+    this.mailer.send(mail).catch((err: unknown) => {
+      logger.error({ err, subject: mail.subject }, "Could not send email");
     });
   }
 

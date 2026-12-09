@@ -7,7 +7,14 @@
 import { Router } from "express";
 import { validateBody } from "../../lib/validate";
 import { requireAuth, SESSION_COOKIE, sessionCookieOptions, sessionToken } from "./auth.middleware";
-import { LoginRequest, PreloginRequest, RecoveryCompleteRequest, RecoveryRequest, RegisterRequest } from "./auth.schemas";
+import {
+  LoginRequest,
+  PreloginRequest,
+  RecoveryCompleteRequest,
+  RecoveryRequest,
+  RegisterRequest,
+  VerifyEmailRequest,
+} from "./auth.schemas";
 import type { AuthService } from "./auth.service";
 
 /** Options of {@link authRoutes}. */
@@ -21,7 +28,8 @@ export interface AuthRoutesOptions {
  * Creates the router of the authentication routes:
  *
  * - `POST /prelogin`: email → salt and Argon2 parameters.
- * - `POST /register`: creates the account (201).
+ * - `POST /register`: creates the account (201), or, with email verification on, sends a link (202).
+ * - `POST /verify-email`: creates a pending account from the token of its link (201).
  * - `POST /login`: sets the `session` cookie and returns the password wrap.
  * - `POST /recovery`: returns a recovery token and the recovery wrap.
  * - `POST /recovery/complete`: replaces keys and wraps, revokes every session (204).
@@ -37,7 +45,12 @@ export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
   });
 
   router.post("/register", validateBody(RegisterRequest), async (req, res) => {
-    res.status(201).json(await service.register(req.body));
+    const result = await service.register(req.body);
+    res.status("verificationSent" in result ? 202 : 201).json(result);
+  });
+
+  router.post("/verify-email", validateBody(VerifyEmailRequest), async (req, res) => {
+    res.status(201).json(await service.verifyEmail(req.body.token));
   });
 
   router.post("/login", validateBody(LoginRequest), async (req, res) => {

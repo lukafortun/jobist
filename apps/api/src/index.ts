@@ -7,11 +7,24 @@ import { buildApp } from "./server";
 import { logger } from "./logger";
 import { loadConfig } from "./config/env";
 import { createDb } from "./db/client";
+import { createSmtpMailer } from "./lib/mailer";
 
 const config = loadConfig();
 
 logger.info("Starting server...");
-const app = buildApp({ db: createDb(config.databaseUrl), config });
+logger.info(config.mail ? `Email verification on, links to ${config.mail.publicUrl}` : "Email verification off (no SMTP_URL)");
+const mailer = config.mail ? createSmtpMailer(config.mail) : null;
+// Checked at startup, so a wrong SMTP_URL shows up now rather than at the first sign-up. Not fatal: the server
+// may be temporarily unreachable.
+mailer?.verify().then(
+  () => {
+    logger.info("SMTP connection OK");
+  },
+  (err: unknown) => {
+    logger.error({ err }, "SMTP connection failed: check SMTP_URL (user, password, host, port)");
+  },
+);
+const app = buildApp({ db: createDb(config.databaseUrl), config, mailer });
 
 const server = app.listen(config.port, config.host, (error) => {
   if (error) {

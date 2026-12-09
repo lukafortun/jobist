@@ -10,6 +10,7 @@ import { pinoHttp } from "pino-http";
 import type { Config } from "./config/env";
 import type { Db } from "./db/client";
 import { HttpError } from "./lib/http-error";
+import type { Mailer } from "./lib/mailer";
 import { logger } from "./logger";
 import { applicationsRoutes } from "./modules/applications/applications.routes";
 import { ApplicationsService } from "./modules/applications/applications.service";
@@ -23,6 +24,8 @@ export interface AppDeps {
   config: Config;
   /** Enables request logging (default `true`). */
   logRequests?: boolean;
+  /** Sends emails. Required when `config.mail` is set. */
+  mailer?: Mailer | null;
 }
 
 /**
@@ -62,10 +65,11 @@ const isClientError = (err: unknown): err is { status: number; type?: string } =
 /**
  * Builds the Express application with all its routes, without starting it.
  *
- * Routes: `GET /health`, `GET /config`, and the `/auth` and `/applications` modules. Routes that need a logged-in user use
+ * Routes: `GET /health`, `GET /config` (version, and whether new accounts verify their email), and the `/auth` and `/applications` modules. Routes that need a logged-in user use
  * `requireAuth` (`modules/auth/auth.middleware.ts`).
  */
-export function buildApp({ db, config, logRequests = true }: AppDeps) {
+export function buildApp({ db, config, logRequests = true, mailer = null }: AppDeps) {
+  if (config.mail && !mailer) throw new Error("config.mail is set: a mailer is required");
   const app = express();
   app.disable("x-powered-by");
   if (logRequests) app.use(pinoHttp({ logger }));
@@ -77,10 +81,10 @@ export function buildApp({ db, config, logRequests = true }: AppDeps) {
     res.status(204).end();
   });
   app.get("/config", (_req, res) => {
-    res.json({ version: "0.0.1" });
+    res.json({ version: "0.0.1", emailVerification: config.mail !== null });
   });
 
-  const authService = new AuthService(db, config);
+  const authService = new AuthService(db, config, mailer);
   app.use("/auth", authRoutes({ service: authService, secureCookies: config.secureCookies }));
   app.use("/applications", applicationsRoutes({ service: new ApplicationsService(db), requireAuth: requireAuth(authService) }));
 
