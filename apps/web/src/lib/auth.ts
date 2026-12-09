@@ -7,9 +7,10 @@
  * - The DEK is generated here, and sent to the server only wrapped by both KEKs.
  */
 import { deriveAccountKeys, deriveMasterKey, generateDek, unwrapDek, wrapDek, type KdfParams } from '@jobist/crypto';
-import { post } from './api';
+import { get, post } from './api';
+import { fromB64, toB64 } from './b64';
 
-/** Unlocked account, kept in memory only: a page reload requires logging in again. */
+/** Unlocked account. Kept across page reloads by `vault.ts`, as long as the browser is open. */
 export interface Session {
   userId: string;
   email: string;
@@ -26,14 +27,33 @@ interface RegisterResponse {
   userId: string;
   isAdmin: boolean;
 }
+interface PasswordWrap {
+  wrappedKey: string;
+  iv: string;
+  kdfSalt: string;
+  kdfParams: KdfParams;
+}
 interface LoginResponse {
   userId: string;
   dekVersion: number;
-  wrap: { wrappedKey: string; iv: string };
+  wrap: PasswordWrap;
 }
 
-const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-const fromB64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+/** Account of the current server session (`GET /auth/me`), with what is needed to unlock its DEK. */
+export interface Me {
+  userId: string;
+  email: string;
+  isAdmin: boolean;
+  dekVersion: number;
+  wrap: PasswordWrap;
+}
+
+/** Thrown by {@link unlock} when the password does not decrypt the DEK. */
+export class WrongPasswordError extends Error {
+  constructor() {
+    super('wrong_password');
+  }
+}
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
 /** Formats a recovery key for display: 64 hex characters in groups of 4 (`ab12-cd34-…`). */
@@ -98,9 +118,37 @@ export async function register(email: string, password: string) {
   return { session, isAdmin, recoveryKey: formatRecoveryKey(recoveryKey) };
 }
 
+/** Returns the account of the current server session. Throws an `ApiError` 401 if there is none. */
+export const fetchMe = () => get<Me>('/auth/me');
+
+/**
+ * Unlocks the DEK of an already logged-in account, with the password only. The check is local: the password is
+ * right if it decrypts the password wrap (AES-GCM authenticates it). No request, no new session.
+ *
+ * @throws {@link WrongPasswordError} if the password is wrong.
+ */
+export async function unlock(me: Me, password: string): Promise<Session> {
+  const { kek } = await deriveFromPassword(password, fromB64(me.wrap.kdfSalt), me.wrap.kdfParams);
+  try {
+    const dek = await unwrapDek(fromB64(me.wrap.wrappedKey), kek, fromB64(me.wrap.iv));
+    return { userId: me.userId, email: me.email, dekVersion: me.dekVersion, dek };
+  } catch {
+    throw new WrongPasswordError();
+  }
+}
+
 /** Logs in with email and password, and unlocks the DEK. */
 export async function login(email: string, password: string): Promise<Session> {
   const { kdfSalt, kdfParams } = await post<PreloginResponse>('/auth/prelogin', { email });
   const { authKey, kek } = await deriveFromPassword(password, fromB64(kdfSalt), kdfParams);
   return openSession(email, authKey, kek);
+}
+
+/**
+ * Ends the session on the server (the cookie is cleared) and erases the DEK from memory.
+ * The local state must be dropped even if the request fails: the server session then simply expires.
+ */
+export async function logout(session?: Session): Promise<void> {
+  session?.dek.fill(0);
+  await post<undefined>('/auth/logout', {});
 }

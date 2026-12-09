@@ -1,16 +1,20 @@
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { ApiError } from './lib/api';
-import { login, register, type Session } from './lib/auth';
+import { fetchMe, login, logout, register, unlock, WrongPasswordError, type Me, type Session } from './lib/auth';
+import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
 
 type View =
+  | { name: 'loading' }
   | { name: 'login' }
   | { name: 'register' }
   | { name: 'recovery-key'; session: Session; recoveryKey: string; isAdmin: boolean }
+  | { name: 'unlock'; me: Me }
   | { name: 'home'; session: Session };
 
 const MIN_PASSWORD_LENGTH = 12;
 
 const errorMessage = (error: unknown) => {
+  if (error instanceof WrongPasswordError) return 'Incorrect password.';
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'invalid_credentials':
@@ -27,27 +31,85 @@ const errorMessage = (error: unknown) => {
   return 'Unexpected error.';
 };
 
+/** Picks the screen to show from the server session and the stored DEK. Re-run at startup and after every lock. */
+const resolveView = async (): Promise<View> => {
+  let me: Me;
+  try {
+    me = await fetchMe();
+  } catch {
+    return { name: 'login' };
+  }
+  const session = await restoreSession();
+  if (session?.userId === me.userId && session.dekVersion === me.dekVersion) return { name: 'home', session };
+  return { name: 'unlock', me };
+};
+
 /** Lets React paint the "busy" state before Argon2 blocks the main thread. */
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 export function App() {
-  const [view, setView] = useState<View>({ name: 'login' });
+  const [view, setView] = useState<View>({ name: 'loading' });
+
+  useEffect(() => {
+    const refresh = () => {
+      void resolveView().then(setView);
+    };
+    refresh();
+    return onLock(refresh);
+  }, []);
+
+  // While unlocked: record activity, and lock after IDLE_TIMEOUT_MS without any.
+  const unlocked = view.name === 'home';
+  useEffect(() => {
+    if (!unlocked) return;
+    const events = ['pointerdown', 'keydown', 'scroll'] as const;
+    events.forEach((event) => {
+      window.addEventListener(event, recordActivity, { passive: true });
+    });
+    const timer = setInterval(() => {
+      if (isIdle()) clearSession();
+    }, 30 * 1000);
+    return () => {
+      events.forEach((event) => {
+        window.removeEventListener(event, recordActivity);
+      });
+      clearInterval(timer);
+    };
+  }, [unlocked]);
+
+  const enter = (session: Session) => {
+    saveSession(session);
+    setView({ name: 'home', session });
+  };
+
+  /** Ends the server session, then clears the DEK in every tab (which brings every tab back to the login form). */
+  const logOut = async (session?: Session) => {
+    await logout(session).catch(() => undefined);
+    clearSession();
+  };
 
   return (
     <main>
       <h1>Jobist</h1>
+      {view.name === 'loading' && <p>Loading…</p>}
       {view.name === 'login' && (
         <AuthForm
           mode="login"
-          onDone={(session) => { setView({ name: 'home', session }); }}
-          onSwitch={() => { setView({ name: 'register' }); }}
+          onDone={enter}
+          onSwitch={() => {
+            setView({ name: 'register' });
+          }}
         />
       )}
       {view.name === 'register' && (
         <AuthForm
           mode="register"
-          onRegistered={(result) => { setView({ name: 'recovery-key', ...result }); }}
-          onSwitch={() => { setView({ name: 'login' }); }}
+          onRegistered={(result) => {
+            setView({ name: 'recovery-key', ...result });
+          }}
+          onSwitch={() => {
+            setView({ name: 'login' });
+          }}
         />
       )}
       {view.name === 'recovery-key' && (
@@ -58,23 +120,86 @@ export function App() {
             somewhere safe: it will never be shown again, and no one can retrieve it for you.
           </p>
           <pre>{view.recoveryKey}</pre>
-          <button type="button" onClick={() => { setView({ name: 'home', session: view.session }); }}>
+          <button
+            type="button"
+            onClick={() => {
+              enter(view.session);
+            }}
+          >
             I've saved my key
           </button>
         </section>
       )}
+      {view.name === 'unlock' && <UnlockForm me={view.me} onUnlocked={enter} onLogOut={() => void logOut()} />}
       {view.name === 'home' && (
         <section>
           <h2>Logged in</h2>
           <p>
             {view.session.email} (id {view.session.userId}, key version {view.session.dekVersion})
           </p>
-          <button type="button" onClick={() => { setView({ name: 'login' }); }}>
+          <button
+            type="button"
+            onClick={() => {
+              view.session.dek.fill(0);
+              clearSession();
+            }}
+          >
+            Lock
+          </button>{' '}
+          <button type="button" onClick={() => void logOut(view.session)}>
             Log out
           </button>
         </section>
       )}
     </main>
+  );
+}
+
+function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (session: Session) => void; onLogOut: () => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await nextFrame();
+      onUnlocked(await unlock(me, password));
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={(e) => void submit(e)}>
+      <h2>Unlock</h2>
+      <p>Logged in as {me.email}. Enter your password to unlock your data.</p>
+      <p>
+        <label>
+          Password{' '}
+          <input
+            type="password"
+            required
+            autoFocus
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+            }}
+          />
+        </label>
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>
+        {busy ? 'Deriving keys…' : 'Unlock'}
+      </button>{' '}
+      <button type="button" onClick={onLogOut} disabled={busy}>
+        Log out
+      </button>
+    </form>
   );
 }
 

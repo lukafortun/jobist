@@ -12,13 +12,12 @@ export class ApiError extends Error {
   }
 }
 
-/** Sends a JSON `POST` and returns the JSON response (or `undefined` for a 204). */
-export async function post<T>(path: string, body: unknown): Promise<T> {
+/** Sends a request (JSON body, if any) and returns the JSON response (or `undefined` for a 204). */
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    method,
     credentials: 'same-origin',
+    ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { message?: string } | null;
@@ -26,3 +25,9 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+/** Sends a `GET` and returns the JSON response. */
+export const get = <T>(path: string) => request<T>('GET', path);
+
+/** Sends a JSON `POST` and returns the JSON response (or `undefined` for a 204). */
+export const post = <T>(path: string, body: unknown) => request<T>('POST', path, body);

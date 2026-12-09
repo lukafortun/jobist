@@ -6,6 +6,7 @@
  */
 import { Router } from "express";
 import { validateBody } from "../../lib/validate";
+import { requireAuth, SESSION_COOKIE, sessionCookieOptions, sessionToken } from "./auth.middleware";
 import { LoginRequest, PreloginRequest, RecoveryCompleteRequest, RecoveryRequest, RegisterRequest } from "./auth.schemas";
 import type { AuthService } from "./auth.service";
 
@@ -24,9 +25,12 @@ export interface AuthRoutesOptions {
  * - `POST /login`: sets the `session` cookie and returns the password wrap.
  * - `POST /recovery`: returns a recovery token and the recovery wrap.
  * - `POST /recovery/complete`: replaces keys and wraps, revokes every session (204).
+ * - `GET /me`: account of the current session and its password wrap (401 without a valid session).
+ * - `POST /logout`: deletes the current session, if any, and clears the cookie (204).
  */
 export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
   const router = Router();
+  const cookieOptions = sessionCookieOptions(secureCookies);
 
   router.post("/prelogin", validateBody(PreloginRequest), async (req, res) => {
     res.json(await service.prelogin(req.body.email));
@@ -38,13 +42,7 @@ export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
 
   router.post("/login", validateBody(LoginRequest), async (req, res) => {
     const { session, ...body } = await service.login(req.body.email, req.body.authKey, req.get("user-agent"));
-    res.cookie("session", session.token, {
-      httpOnly: true,
-      secure: secureCookies,
-      sameSite: "strict",
-      path: "/",
-      expires: session.expiresAt,
-    });
+    res.cookie(SESSION_COOKIE, session.token, { ...cookieOptions, expires: session.expiresAt });
     res.json(body);
   });
 
@@ -54,7 +52,17 @@ export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
 
   router.post("/recovery/complete", validateBody(RecoveryCompleteRequest), async (req, res) => {
     await service.completeRecovery(req.body.recoveryToken, req.body);
-    res.clearCookie("session", { path: "/" }).status(204).end();
+    res.clearCookie(SESSION_COOKIE, cookieOptions).status(204).end();
+  });
+
+  router.get("/me", requireAuth(service), async (_req, res) => {
+    res.json(await service.me(res.locals.auth));
+  });
+
+  router.post("/logout", async (req, res) => {
+    const token = sessionToken(req.cookies as Record<string, unknown> | undefined);
+    if (token !== undefined) await service.logout(token);
+    res.clearCookie(SESSION_COOKIE, cookieOptions).status(204).end();
   });
 
   return router;

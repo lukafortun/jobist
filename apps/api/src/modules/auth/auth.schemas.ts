@@ -74,6 +74,17 @@ export interface LoginResponse {
   wrap: PasswordWrap;
 }
 
+/** Response of `GET /auth/me`. */
+export interface MeResponse {
+  userId: string;
+  email: string;
+  isAdmin: boolean;
+  /** Version of the current DEK. */
+  dekVersion: number;
+  /** Password wrap of the current DEK, to unlock it again with the password. */
+  wrap: PasswordWrap;
+}
+
 /** Body of `POST /auth/recovery`. */
 export const RecoveryRequest = Type.Object({ email: Email, recoveryAuthKey: Key });
 /** Response of `POST /auth/recovery`. */

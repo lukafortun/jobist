@@ -4,6 +4,7 @@
  * @module
  */
 import { STATUS_CODES } from "node:http";
+import cookieParser from "cookie-parser";
 import express, { type ErrorRequestHandler } from "express";
 import { pinoHttp } from "pino-http";
 import type { Config } from "./config/env";
@@ -58,13 +59,15 @@ const isClientError = (err: unknown): err is { status: number; type?: string } =
 /**
  * Builds the Express application with all its routes, without starting it.
  *
- * Routes: `GET /health`, `GET /config`, and the `/auth` module.
+ * Routes: `GET /health`, `GET /config`, and the `/auth` module. Routes that need a logged-in user use
+ * `requireAuth` (`modules/auth/auth.middleware.ts`).
  */
 export function buildApp({ db, config, logRequests = true }: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   if (logRequests) app.use(pinoHttp({ logger }));
   app.use(express.json());
+  app.use(cookieParser());
 
   app.get("/health", (_req, res) => {
     res.status(204).end();

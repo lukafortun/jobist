@@ -1,24 +1,75 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { saveSession } from './lib/vault';
+
+const me = {
+  userId: '6f1c2b8e-1d2a-4c3b-9e4f-5a6b7c8d9e0f',
+  email: 'a@example.com',
+  isAdmin: true,
+  dekVersion: 1,
+  wrap: { wrappedKey: 'AAAA', iv: 'AAAA', kdfSalt: 'AAAA', kdfParams: { alg: 'argon2id', m: 1024, t: 1, p: 1 } },
+};
+
+/** Answers GET /api/auth/me with the given account, or 401 if none. */
+const serverSession = (account: typeof me | null) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        account
+          ? new Response(JSON.stringify(account), { status: 200 })
+          : new Response(JSON.stringify({ message: 'unauthenticated' }), { status: 401 }),
+      ),
+    ),
+  );
+};
+
+beforeEach(() => {
+  sessionStorage.clear();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('App', () => {
-  it('shows the title and the login form', () => {
+  it('shows the login form without a server session', async () => {
+    serverSession(null);
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Jobist' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
-  it('switches to sign up', () => {
+  it('asks only for the password when the session is valid but locked', async () => {
+    serverSession(me);
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(await screen.findByRole('heading', { name: 'Unlock' })).toBeInTheDocument();
+    expect(screen.getByText(/a@example\.com/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+  });
+
+  it('restores an unlocked session after a reload', async () => {
+    serverSession(me);
+    saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Logged in' })).toBeInTheDocument();
+  });
+
+  it('locks: back to the unlock form', async () => {
+    serverSession(me);
+    saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Lock' }));
+    expect(await screen.findByRole('heading', { name: 'Unlock' })).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('switches to sign up and rejects mismatched passwords', async () => {
+    serverSession(null);
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }));
     expect(screen.getByRole('heading', { name: 'Sign up', level: 2 })).toBeInTheDocument();
-    expect(screen.getByLabelText('Confirm password')).toBeInTheDocument();
-  });
 
-  it('rejects mismatched passwords', () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'something else!' } });

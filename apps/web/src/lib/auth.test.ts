@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { unwrapDek, deriveAccountKeys } from '@jobist/crypto';
 import { ApiError } from './api';
-import { formatRecoveryKey, login, parseRecoveryKey, register } from './auth';
+import { formatRecoveryKey, login, parseRecoveryKey, register, unlock, WrongPasswordError, type Me } from './auth';
 
 const fromB64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
@@ -83,6 +83,27 @@ describe('login', () => {
   it('rejects a wrong password', async () => {
     await register('a@example.com', 'correct horse battery');
     await expect(login('a@example.com', 'wrong password!!')).rejects.toMatchObject({ code: 'invalid_credentials' });
+  });
+});
+
+describe('unlock', () => {
+  const meOf = async () => {
+    const { session } = await register('a@example.com', 'correct horse battery');
+    const account = server.accounts.get('a@example.com')!;
+    const me = { userId: account.userId, email: account.email, isAdmin: true, dekVersion: 1, wrap: account.wraps.password };
+    return { session, me: me as Me };
+  };
+
+  it('unlocks the DEK with the password only, without any request', async () => {
+    const { session, me } = await meOf();
+    server.fetch.mockClear();
+    expect((await unlock(me, 'correct horse battery')).dek).toEqual(session.dek);
+    expect(server.fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects a wrong password', async () => {
+    const { me } = await meOf();
+    await expect(unlock(me, 'wrong password!!')).rejects.toBeInstanceOf(WrongPasswordError);
   });
 });
 

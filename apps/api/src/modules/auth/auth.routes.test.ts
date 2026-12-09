@@ -69,8 +69,10 @@ const parseCookies = (headers: string[] | string | undefined) =>
     return { name, value, httpOnly: attr.has("httponly"), sameSite: attr.get("samesite"), path: attr.get("path") };
   });
 
-const post = async (server: ReturnType<typeof app>, url: string, payload: object) => {
-  const res = await request(server).post(url).send(payload);
+const post = async (server: ReturnType<typeof app>, url: string, payload: object, cookie?: string) => {
+  const req = request(server).post(url);
+  if (cookie !== undefined) void req.set("Cookie", cookie);
+  const res = await req.send(payload);
   return {
     statusCode: res.status,
     // Typed accessor, so tests can write res.json<{ ... }>().
@@ -318,5 +320,105 @@ describe("POST /auth/recovery/complete", () => {
     expect(unknown.statusCode).toBe(401);
     const login = await post(server, "/auth/login", { email: account.email, authKey: account.authKey });
     expect(login.statusCode).toBe(200);
+  });
+});
+
+/** Logs in and returns the `Cookie` header value for the new session. */
+const loginCookie = async (server: ReturnType<typeof app>, account: Account) => {
+  const res = await post(server, "/auth/login", { email: account.email, authKey: account.authKey });
+  const cookie = res.cookies.find((c) => c.name === "session");
+  expect(cookie).toBeDefined();
+  return `session=${cookie?.value ?? ""}`;
+};
+
+const me = async (server: ReturnType<typeof app>, cookie?: string) => {
+  const req = request(server).get("/auth/me");
+  if (cookie !== undefined) void req.set("Cookie", cookie);
+  return req;
+};
+
+describe("GET /auth/me (session middleware)", () => {
+  it("returns the account of a valid session", async () => {
+    const server = app();
+    const account = await register(server);
+    const res = await me(server, await loginCookie(server, account));
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      userId: account.userId,
+      email: account.email,
+      isAdmin: true,
+      dekVersion: 1,
+      wrap: account.wraps.password,
+    });
+  });
+
+  it.each([
+    ["no cookie", undefined],
+    ["a malformed token", "session=not-a-token"],
+    ["an unknown token", `session=${randomBytes(32).toString("base64url")}`],
+  ])("answers 401 unauthenticated with %s", async (_, cookie) => {
+    const res = await me(app(), cookie);
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ message: "unauthenticated" });
+  });
+
+  it("rejects an expired session", async () => {
+    const server = app();
+    const cookie = await loginCookie(server, await register(server));
+    await db.update(sessions).set({ expires_at: new Date(Date.now() - 1000) });
+
+    expect((await me(server, cookie)).status).toBe(401);
+  });
+
+  it("rejects sessions revoked by an account recovery", async () => {
+    const server = app();
+    const account = await register(server);
+    const cookie = await loginCookie(server, account);
+    const res = await post(server, "/auth/recovery", { email: account.email, recoveryAuthKey: account.recoveryAuthKey });
+    await post(server, "/auth/recovery/complete", {
+      recoveryToken: res.json<{ recoveryToken: string }>().recoveryToken,
+      authKey: b64(32),
+      recoveryAuthKey: b64(32),
+      wraps: newWraps(),
+    });
+
+    expect((await me(server, cookie)).status).toBe(401);
+  });
+
+  it("refreshes last_seen_at only when it is stale", async () => {
+    const server = app();
+    const cookie = await loginCookie(server, await register(server));
+    const lastSeen = async () => (await db.select().from(sessions))[0]?.last_seen_at.getTime();
+
+    const recent = new Date(Date.now() - 60 * 1000);
+    await db.update(sessions).set({ last_seen_at: recent });
+    await me(server, cookie);
+    expect(await lastSeen()).toBe(recent.getTime());
+
+    const stale = new Date(Date.now() - 60 * 60 * 1000);
+    await db.update(sessions).set({ last_seen_at: stale });
+    await me(server, cookie);
+    expect(await lastSeen()).toBeGreaterThan(recent.getTime());
+  });
+});
+
+describe("POST /auth/logout", () => {
+  it("deletes only the current session and clears the cookie", async () => {
+    const server = app();
+    const account = await register(server);
+    const cookie = await loginCookie(server, account);
+    const otherCookie = await loginCookie(server, account);
+
+    const res = await post(server, "/auth/logout", {}, cookie);
+    expect(res.statusCode).toBe(204);
+    expect(res.cookies.find((c) => c.name === "session")?.value).toBe("");
+
+    expect((await me(server, cookie)).status).toBe(401);
+    expect((await me(server, otherCookie)).status).toBe(200);
+  });
+
+  it("succeeds without a session", async () => {
+    expect((await post(app(), "/auth/logout", {})).statusCode).toBe(204);
   });
 });
