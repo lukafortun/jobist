@@ -104,3 +104,12 @@ export async function login(email: string, password: string): Promise<Session> {
   const { authKey, kek } = await deriveFromPassword(password, fromB64(kdfSalt), kdfParams);
   return openSession(email, authKey, kek);
 }
+
+/**
+ * Ends the session on the server (the cookie is cleared) and erases the DEK from memory.
+ * The local state must be dropped even if the request fails: the server session then simply expires.
+ */
+export async function logout(session: Session): Promise<void> {
+  session.dek.fill(0);
+  await post<undefined>('/auth/logout', {});
+}

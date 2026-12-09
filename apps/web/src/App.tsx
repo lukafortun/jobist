@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { ApiError } from './lib/api';
-import { login, register, type Session } from './lib/auth';
+import { login, logout, register, type Session } from './lib/auth';
 
 type View =
   | { name: 'login' }
@@ -69,7 +69,13 @@ export function App() {
           <p>
             {view.session.email} (id {view.session.userId}, key version {view.session.dekVersion})
           </p>
-          <button type="button" onClick={() => { setView({ name: 'login' }); }}>
+          <button
+            type="button"
+            onClick={() => {
+              void logout(view.session).catch(() => undefined);
+              setView({ name: 'login' });
+            }}
+          >
             Log out
           </button>
         </section>

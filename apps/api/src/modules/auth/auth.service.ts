@@ -31,6 +31,18 @@ const DEFAULT_KDF: KdfParams = { alg: "argon2id", m: 65536, t: 3, p: 1 };
 /** Advisory lock ID that serializes registrations, so only one account can become the first admin. */
 const REGISTER_LOCK = 7_310_001;
 
+/** `sessions.last_seen_at` is refreshed at most this often, to avoid a database write on every request. */
+const LAST_SEEN_RESOLUTION_MS = 5 * 60 * 1000;
+
+/** Account behind an authenticated request (see `auth.middleware.ts`). */
+export interface AuthContext {
+  userId: string;
+  email: string;
+  isAdmin: boolean;
+  /** Version of the current DEK: data encrypted with an older one must be re-encrypted. */
+  dekVersion: number;
+}
+
 const fromB64 = (value: string) => Buffer.from(value, "base64");
 const toB64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
@@ -231,6 +243,45 @@ export class AuthService {
         .set({ revoked_at: sql`now()` })
         .where(and(eq(deviceTokens.user_id, userId), isNull(deviceTokens.revoked_at)));
     });
+  }
+
+  /**
+   * Resolves a session token (the `session` cookie, base64url) to its account.
+   *
+   * Refreshes `last_seen_at` when it is older than {@link LAST_SEEN_RESOLUTION_MS}.
+   *
+   * @returns `null` if the token is malformed, unknown, or expired.
+   */
+  public async authenticate(sessionToken: string): Promise<AuthContext | null> {
+    const token = Buffer.from(sessionToken, "base64url");
+    if (token.length !== 32) return null;
+    const tokenHash = hashToken(token);
+
+    const [row] = await this.db
+      .select({
+        userId: users.id,
+        email: users.email,
+        isAdmin: users.is_admin,
+        dekVersion: users.dek_version,
+        lastSeenAt: sessions.last_seen_at,
+      })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.user_id))
+      .where(and(eq(sessions.token_hash, tokenHash), gt(sessions.expires_at, sql`now()`)));
+    if (!row) return null;
+
+    const { lastSeenAt, ...auth } = row;
+    if (Date.now() - lastSeenAt.getTime() > LAST_SEEN_RESOLUTION_MS) {
+      await this.db.update(sessions).set({ last_seen_at: sql`now()` }).where(eq(sessions.token_hash, tokenHash));
+    }
+    return auth;
+  }
+
+  /** Deletes the session of a token. Does nothing if the token is malformed or unknown. */
+  public async logout(sessionToken: string): Promise<void> {
+    const token = Buffer.from(sessionToken, "base64url");
+    if (token.length !== 32) return;
+    await this.db.delete(sessions).where(eq(sessions.token_hash, hashToken(token)));
   }
 
   /** Finds a user by email, after normalization. */
