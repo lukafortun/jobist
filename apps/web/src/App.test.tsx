@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { saveSession } from './lib/vault';
+import { renderWithI18n } from './test-utils';
 
 const me = {
   userId: '6f1c2b8e-1d2a-4c3b-9e4f-5a6b7c8d9e0f',
@@ -31,14 +32,22 @@ afterEach(() => {
 describe('App', () => {
   it('shows the login form without a server session', async () => {
     serverSession(null);
-    render(<App />);
+    renderWithI18n(<App />);
     expect(screen.getByRole('heading', { name: 'Jobist' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
+  it('is translated', async () => {
+    serverSession(null);
+    renderWithI18n(<App />, 'fr');
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Mot de passe')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Créer un compte' })).toBeInTheDocument();
+  });
+
   it('asks only for the password when the session is valid but locked', async () => {
     serverSession(me);
-    render(<App />);
+    renderWithI18n(<App />);
     expect(await screen.findByRole('heading', { name: 'Unlock' })).toBeInTheDocument();
     expect(screen.getByText(/a@example\.com/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
@@ -47,14 +56,14 @@ describe('App', () => {
   it('restores an unlocked session after a reload', async () => {
     serverSession(me);
     saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
-    render(<App />);
+    renderWithI18n(<App />);
     expect(await screen.findByRole('heading', { name: 'Logged in' })).toBeInTheDocument();
   });
 
   it('shows the applications of an unlocked session', async () => {
     serverSession(me);
     saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
-    render(<App />);
+    renderWithI18n(<App />);
     expect(await screen.findByRole('heading', { name: 'Applications (0)' })).toBeInTheDocument();
     expect(screen.getByText('No applications yet.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Add an application' })).toBeInTheDocument();
@@ -63,7 +72,7 @@ describe('App', () => {
   it('locks: back to the unlock form', async () => {
     serverSession(me);
     saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
-    render(<App />);
+    renderWithI18n(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Lock' }));
     expect(await screen.findByRole('heading', { name: 'Unlock' })).toBeInTheDocument();
     expect(sessionStorage.length).toBe(0);
@@ -71,7 +80,7 @@ describe('App', () => {
 
   it('switches to sign up and rejects mismatched passwords', async () => {
     serverSession(null);
-    render(<App />);
+    renderWithI18n(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }));
     expect(screen.getByRole('heading', { name: 'Sign up', level: 2 })).toBeInTheDocument();
 
@@ -97,11 +106,11 @@ describe('email verification link', () => {
     vi.stubGlobal('fetch', fetchMock);
     visit(`/verify#token=${token}`);
 
-    render(<App />);
+    renderWithI18n(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Email confirmed' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/verify-email', expect.objectContaining({ body: JSON.stringify({ token }) }));
-    expect(window.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/app');
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
@@ -113,7 +122,7 @@ describe('email verification link', () => {
     );
     visit(`/verify#token=${'b'.repeat(64)}`);
 
-    render(<App />);
+    renderWithI18n(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Activation failed' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('invalid or has expired');

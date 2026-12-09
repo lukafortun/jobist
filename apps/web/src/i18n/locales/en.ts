@@ -1,0 +1,159 @@
+/**
+ * English: the default locale, and the reference for the others. Every key exists here; other locales can lack some,
+ * which then show in English.
+ *
+ * Messages are grouped by screen. `{name}` placeholders are filled by `t(key, { name })`; an object with `one` /
+ * `other` (and optionally `zero`) is a plural, picked from the `count` parameter.
+ */
+export const en = {
+  common: {
+    appName: 'Jobist',
+    loading: 'Loading…',
+    language: 'Language',
+  },
+
+  errors: {
+    invalidCredentials: 'Incorrect email or password.',
+    wrongPassword: 'Incorrect password.',
+    accountExists: 'An account already exists with this email.',
+    registrationClosed: 'Registration is closed on this instance.',
+    tooManyRequests: 'Too many attempts. Wait a minute and try again.',
+    invalidVerificationToken: 'This link is invalid or has expired. Sign up again to get a new one.',
+    invalidData: 'Invalid data.',
+    invalidContent: 'Some fields are invalid.',
+    server: 'Server error ({status} {code}).',
+    unreachable: 'Server unreachable.',
+    unexpected: 'Unexpected error.',
+  },
+
+  landing: {
+    nav: {
+      label: 'Main',
+      features: 'Features',
+      selfHosting: 'Self-hosting',
+      extension: 'Extension',
+    },
+    openVault: 'Open vault',
+    getExtension: 'Get the extension',
+    hero: {
+      title: 'Track your job search, without the headache.',
+      lead: 'Add a job posting in one click from HelloWork, LinkedIn or Welcome to the Jungle, then follow each application from sending to reply.',
+    },
+    features: {
+      title: 'Everything you need, nothing you don’t',
+      list: {
+        title: 'One list',
+        text: 'Every application with its status, salary and notes, from the first bookmark to the signed offer.',
+      },
+      anySite: {
+        title: 'From any site',
+        text: 'The browser extension saves a job posting in one click and tells you if you have already applied.',
+      },
+      secure: {
+        title: 'Your data, secured',
+        text: 'Encrypted in your browser with a key derived from your password. The server stores your data but cannot read it.',
+      },
+    },
+    selfHosting: {
+      title: 'Your own instance, for more control',
+      text: 'A Docker image, a few environment variables, and your tracker runs on your server, your cluster or a small VPS.',
+      commands: 'Installation commands',
+    },
+    footer: {
+      tagline: 'Jobist · Open source',
+      github: 'GitHub',
+      docs: 'Documentation',
+    },
+  },
+
+  auth: {
+    login: {
+      title: 'Log in',
+      submit: 'Log in',
+      switch: 'Create an account',
+    },
+    register: {
+      title: 'Sign up',
+      submit: 'Sign up',
+      switch: 'I already have an account',
+    },
+    email: 'Email',
+    password: 'Password',
+    confirmPassword: 'Confirm password',
+    passwordMismatch: 'Passwords do not match.',
+    deriving: 'Deriving keys…',
+    recoveryKey: {
+      created: 'Account created',
+      createdAdmin: 'Account created (administrator)',
+      explanation:
+        'Here is your recovery key. It lets you get your data back if you forget your password. Write it down somewhere safe: it will never be shown again, and no one can retrieve it for you.',
+      meanwhile:
+        'Meanwhile, here is your recovery key. It lets you get your data back if you forget your password. Write it down somewhere safe: it will never be shown again, and no one can retrieve it for you.',
+      saved: 'I’ve saved my key',
+    },
+    checkEmail: {
+      title: 'Check your inbox',
+      text: 'We sent a link to {email}. Open it to activate your account. (If this address already has an account, you will get an email saying so instead.)',
+    },
+    emailVerified: {
+      title: 'Email confirmed',
+      failed: 'Activation failed',
+      ready: 'Your account is ready. You can now log in.',
+    },
+    unlock: {
+      title: 'Unlock',
+      text: 'Logged in as {email}. Enter your password to unlock your data.',
+      submit: 'Unlock',
+    },
+  },
+
+  vault: {
+    loggedIn: 'Logged in',
+    account: '{email} (id {id}, key version {version})',
+    lock: 'Lock',
+    logOut: 'Log out',
+  },
+
+  applications: {
+    title: 'Applications ({count})',
+    loading: 'Loading applications…',
+    empty: 'No applications yet.',
+    undecryptable: 'Unable to decrypt this application.',
+    link: 'link',
+    columns: {
+      company: 'Company',
+      position: 'Position',
+      status: 'Status',
+      location: 'Location',
+      salary: 'Salary',
+      appliedAt: 'Applied',
+      url: 'Posting',
+      notes: 'Notes',
+      updatedAt: 'Updated',
+    },
+    form: {
+      title: 'Add an application',
+      company: 'Company',
+      position: 'Position',
+      status: 'Status',
+      url: 'Posting URL',
+      location: 'Location',
+      salary: 'Salary',
+      appliedAt: 'Applied on',
+      notes: 'Notes',
+      duplicate: 'This posting is already saved: {names}. Submit again to add it anyway.',
+      add: 'Add',
+      addAnyway: 'Add anyway',
+      saving: 'Saving…',
+    },
+    status: {
+      saved: 'Saved',
+      applied: 'Applied',
+      interview: 'Interview',
+      offer: 'Offer',
+      accepted: 'Accepted',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn',
+    },
+  },
+};

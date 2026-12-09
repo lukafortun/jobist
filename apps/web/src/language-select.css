@@ -1,0 +1,129 @@
+/* Language picker. Colors come from the page's palette (--brown, --beige…) when set, else from these fallbacks. */
+
+.language-select {
+  position: relative;
+  display: inline-block;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.language-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--beige, #c4b8a8);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--brown, #54453e);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.language-select-trigger:hover,
+.language-select-trigger[aria-expanded='true'] {
+  border-color: var(--brown, #54453e);
+}
+
+.language-select-trigger:focus-visible,
+.language-select-menu:focus-visible {
+  outline: 2px solid var(--orange, #dc7d45);
+  outline-offset: 2px;
+}
+
+/* Named "Language" for screen readers, shows only the language. */
+.language-select-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.language-select-chevron {
+  transition: transform 0.15s;
+}
+
+.language-select-trigger[aria-expanded='true'] .language-select-chevron {
+  transform: rotate(180deg);
+}
+
+.language-select-menu {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  min-width: max(100%, 160px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--beige, #c4b8a8);
+  border-radius: 12px;
+  background: var(--cream, #f4f0ea);
+  box-shadow: 0 12px 32px rgb(47 37 32 / 0.14);
+  animation: language-select-in 0.12s ease-out;
+}
+
+.language-select-menu:focus {
+  outline: none;
+}
+
+.language-select-top .language-select-menu {
+  bottom: calc(100% + 8px);
+}
+
+.language-select-bottom .language-select-menu {
+  top: calc(100% + 8px);
+  right: auto;
+  left: 0;
+}
+
+.language-select-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 8px;
+  color: var(--brown, #54453e);
+  cursor: pointer;
+}
+
+.language-select-menu [role='option'][data-active] {
+  background: var(--beige-tint, #e4ddd3);
+}
+
+.language-select-menu [role='option'][aria-selected='true'] {
+  font-weight: 600;
+}
+
+.language-select-check {
+  color: var(--orange, #dc7d45);
+  visibility: hidden;
+}
+
+[aria-selected='true'] > .language-select-check {
+  visibility: visible;
+}
+
+@keyframes language-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--language-select-shift, 4px));
+  }
+}
+
+.language-select-bottom {
+  --language-select-shift: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-select-menu {
+    animation: none;
+  }
+  .language-select-chevron {
+    transition: none;
+  }
+}
