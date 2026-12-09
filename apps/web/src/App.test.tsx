@@ -33,7 +33,7 @@ describe('App', () => {
   it('shows the login form without a server session', async () => {
     serverSession(null);
     renderWithI18n(<App />);
-    expect(screen.getByRole('heading', { name: 'Jobist' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Jobist' })).toHaveAttribute('href', '/');
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
@@ -82,13 +82,14 @@ describe('App', () => {
     serverSession(null);
     renderWithI18n(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }));
-    expect(screen.getByRole('heading', { name: 'Sign up', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign up', level: 1 })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Correct horse 42!' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'something else!' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Sign up' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Passwords do not match.');
+    expect(screen.getByText('Passwords do not match.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Confirm password')).toHaveFocus();
   });
 });
 

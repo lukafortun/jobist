@@ -1,0 +1,157 @@
+/*
+ * Jobist theme: palette (Figma variables), typography, base resets, buttons and logo. Applied with the `theme` class
+ * on a page root (landing, auth screens), so screens not yet designed keep the browser defaults.
+ */
+
+.theme {
+  --cream: #f4f0ea;
+  --beige: #c4b8a8;
+  --beige-tint: #e4ddd3;
+  --brown: #54453e;
+  --orange: #dc7d45;
+  --orange-hover: #cf6f37;
+  --ink: #2f2520;
+  --danger: #8a3d14;
+
+  /* Side padding, from 20px at 390px (Figma "Accueil - Mobile") to 80px at 1440px (Figma "Accueil"), linearly in
+     between. Past 1440px, content stays centered at 1280px. */
+  --gutter: max(clamp(20px, 5.714vw - 2.29px, 80px), calc((100% - 1280px) / 2));
+
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--brown);
+  font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body:has(.theme) {
+  margin: 0;
+}
+
+/* Resets in :where() have no specificity: any class overrides them. */
+:where(.theme) *,
+:where(.theme) *::before,
+:where(.theme) *::after {
+  box-sizing: border-box;
+}
+
+:where(.theme) :where(h1, h2, h3, p, pre) {
+  margin: 0;
+}
+
+:where(.theme) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.theme :focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Buttons: padding in em, so they grow with the text. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0.875em 1.5em;
+  border: 0;
+  border-radius: 12px;
+  background: var(--orange);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+}
+
+.btn:hover {
+  background: var(--orange-hover);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.btn:disabled:hover {
+  background: var(--orange);
+}
+
+.btn-secondary {
+  /* Same outer size as the primary button: the 1.5px border is taken from the padding. */
+  padding: calc(0.875em - 1.5px) calc(1.5em - 1.5px);
+  border: 1.5px solid var(--brown);
+  background: transparent;
+  color: var(--brown);
+}
+
+.btn-secondary:hover,
+.btn-secondary:disabled:hover {
+  background: var(--brown);
+  color: var(--cream);
+}
+
+.btn-secondary:disabled:hover {
+  background: transparent;
+  color: var(--brown);
+}
+
+/* Logo: mark + name, links to the landing page. */
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.logo img {
+  display: block;
+  width: 1.64em;
+  height: 1.64em;
+}
+
+/* Read by screen readers, not shown. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Spinner, in the current text color. */
+
+.spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

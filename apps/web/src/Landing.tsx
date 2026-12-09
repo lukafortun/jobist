@@ -1,5 +1,3 @@
-import '@fontsource-variable/inter';
-import '@fontsource/roboto-mono/400.css';
 import logoMark from './assets/logo-mark.svg';
 import { useI18n } from './i18n';
 import { LanguageSelect } from './LanguageSelect';
@@ -27,9 +25,9 @@ const INSTALL = [
 export function Landing() {
   const { t } = useI18n();
   return (
-    <div className="landing">
+    <div className="theme landing">
       <header className="lp-nav">
-        <a href="/" className="lp-logo">
+        <a href="/" className="logo">
           <img src={logoMark} alt="" width={36} height={36} />
           {t('common.appName')}
         </a>
@@ -38,7 +36,7 @@ export function Landing() {
           <a href="#auto-hebergement">{t('landing.nav.selfHosting')}</a>
           <a href={extensionHref}>{t('landing.nav.extension')}</a>
         </nav>
-        <a href={VAULT_PATH} className="lp-button">
+        <a href={VAULT_PATH} className="btn">
           {t('landing.openVault')}
         </a>
       </header>
@@ -48,10 +46,10 @@ export function Landing() {
           <h1>{t('landing.hero.title')}</h1>
           <p className="lp-lead">{t('landing.hero.lead')}</p>
           <div className="lp-cta">
-            <a href={VAULT_PATH} className="lp-button">
+            <a href={VAULT_PATH} className="btn">
               {t('landing.openVault')}
             </a>
-            <a href={extensionHref} className="lp-button lp-button-secondary">
+            <a href={extensionHref} className="btn btn-secondary">
               {t('landing.getExtension')}
             </a>
           </div>
