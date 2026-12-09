@@ -1,0 +1,8 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Jobist",
+  "entryPointStrategy": "packages",
+  "entryPoints": ["apps/api", "packages/crypto", "packages/shared"],
+  "out": "docs/reference",
+  "treatWarningsAsErrors": true
+}

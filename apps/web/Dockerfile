@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1
+# Build context: the repository root (see deploy/compose/compose.yaml).
+
+FROM node:24-alpine AS build
+RUN npm install -g pnpm@12.6.0
+WORKDIR /repo
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY apps/extension/package.json apps/extension/
+COPY packages/crypto/package.json packages/crypto/
+COPY packages/shared/package.json packages/shared/
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm --filter @jobist/web build
+
+# Static files + reverse proxy to the API under /api/.
+FROM nginx:1.29-alpine AS runtime
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
+EXPOSE 80

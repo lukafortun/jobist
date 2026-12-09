@@ -1,0 +1,61 @@
+/**
+ * HTTP routes of the `/auth` module. Request bodies are validated by the schemas of
+ * `auth.schemas.ts`; the logic lives in {@link AuthService}.
+ *
+ * @module
+ */
+import { Router } from "express";
+import { validateBody } from "../../lib/validate";
+import { LoginRequest, PreloginRequest, RecoveryCompleteRequest, RecoveryRequest, RegisterRequest } from "./auth.schemas";
+import type { AuthService } from "./auth.service";
+
+/** Options of {@link authRoutes}. */
+export interface AuthRoutesOptions {
+  service: AuthService;
+  /** Sets the `Secure` flag on the session cookie (HTTPS only). */
+  secureCookies: boolean;
+}
+
+/**
+ * Creates the router of the authentication routes:
+ *
+ * - `POST /prelogin`: email → salt and Argon2 parameters.
+ * - `POST /register`: creates the account (201).
+ * - `POST /login`: sets the `session` cookie and returns the password wrap.
+ * - `POST /recovery`: returns a recovery token and the recovery wrap.
+ * - `POST /recovery/complete`: replaces keys and wraps, revokes every session (204).
+ */
+export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
+  const router = Router();
+
+  router.post("/prelogin", validateBody(PreloginRequest), async (req, res) => {
+    res.json(await service.prelogin(req.body.email));
+  });
+
+  router.post("/register", validateBody(RegisterRequest), async (req, res) => {
+    res.status(201).json(await service.register(req.body));
+  });
+
+  router.post("/login", validateBody(LoginRequest), async (req, res) => {
+    const { session, ...body } = await service.login(req.body.email, req.body.authKey, req.get("user-agent"));
+    res.cookie("session", session.token, {
+      httpOnly: true,
+      secure: secureCookies,
+      sameSite: "strict",
+      path: "/",
+      expires: session.expiresAt,
+    });
+    res.json(body);
+  });
+
+  router.post("/recovery", validateBody(RecoveryRequest), async (req, res) => {
+    res.json(await service.startRecovery(req.body.email, req.body.recoveryAuthKey));
+  });
+
+  router.post("/recovery/complete", validateBody(RecoveryCompleteRequest), async (req, res) => {
+    await service.completeRecovery(req.body.recoveryToken, req.body);
+    res.clearCookie("session", { path: "/" }).status(204).end();
+  });
+
+  return router;
+};

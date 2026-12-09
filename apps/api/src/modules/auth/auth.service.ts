@@ -1,0 +1,262 @@
+/**
+ * Authentication business logic: account creation, login, and account recovery.
+ *
+ * The server never sees passwords or the data encryption key (DEK). Clients derive an
+ * `authKey` (and a `recoveryAuthKey`) locally and send the DEK only in wrapped (encrypted) form.
+ *
+ * @module
+ */
+import { createHmac } from "node:crypto";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import type { Config } from "../../config/env";
+import type { Db } from "../../db/client";
+import { deviceTokens, keyWraps, recoveryTokens, sessions, users } from "../../db/schema";
+import { hashSecret, hashToken, newToken, verifySecret } from "../../lib/crypto";
+import { HttpError } from "../../lib/http-error";
+import type {
+  KdfParams,
+  LoginResponse,
+  NewKeys,
+  PasswordWrap,
+  PreloginResponse,
+  RecoveryResponse,
+  RegisterRequest,
+  RegisterResponse,
+  Wraps,
+} from "./auth.schemas";
+
+/** Argon2 parameters offered to new accounts, and returned for unknown emails. */
+const DEFAULT_KDF: KdfParams = { alg: "argon2id", m: 65536, t: 3, p: 1 };
+
+/** Advisory lock ID that serializes registrations, so only one account can become the first admin. */
+const REGISTER_LOCK = 7_310_001;
+
+const fromB64 = (value: string) => Buffer.from(value, "base64");
+const toB64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/** Converts the wraps sent by the client into `key_wraps` rows for the given DEK version. */
+const wrapRows = (userId: string, dekVersion: number, { password, recovery }: Wraps) => [
+  {
+    user_id: userId,
+    dek_version: dekVersion,
+    type: "password" as const,
+    wrapped_key: fromB64(password.wrappedKey),
+    iv: fromB64(password.iv),
+    kdf_salt: fromB64(password.kdfSalt),
+    kdf_params: password.kdfParams,
+  },
+  {
+    user_id: userId,
+    dek_version: dekVersion,
+    type: "recovery" as const,
+    wrapped_key: fromB64(recovery.wrappedKey),
+    iv: fromB64(recovery.iv),
+  },
+];
+
+/** SQL condition matching an unexpired recovery token. */
+const validRecoveryToken = (token: string) =>
+  and(eq(recoveryTokens.token_hash, hashToken(fromB64(token))), gt(recoveryTokens.expires_at, sql`now()`));
+
+/**
+ * Handles every `/auth` operation. All byte values (keys, wraps, salts, tokens) are base64 strings.
+ *
+ * Errors meant for the client are thrown as {@link "lib/http-error"!HttpError}; the error handler of `server.ts` turns them into HTTP responses.
+ */
+export class AuthService {
+  constructor(
+    private readonly db: Db,
+    private readonly config: Config,
+  ) {}
+
+  /**
+   * Returns the salt and Argon2 parameters the client needs to derive its keys from the password.
+   *
+   * For an unknown email, returns a fake salt derived from the email with an HMAC: it is stable
+   * across calls and unpredictable, so the response does not reveal whether the account exists.
+   */
+  public async prelogin(email: string): Promise<PreloginResponse> {
+    const user = await this.findUser(email);
+    if (!user) {
+      const salt = createHmac("sha256", this.config.preloginSecret).update(normalizeEmail(email)).digest();
+      return { kdfSalt: toB64(salt.subarray(0, 16)), kdfParams: DEFAULT_KDF };
+    }
+    const { kdfSalt, kdfParams } = await this.findWrap(user.id, "password", user.dek_version);
+    return { kdfSalt, kdfParams };
+  }
+
+  /**
+   * Creates an account with its two DEK wraps (password and recovery), at DEK version 1.
+   *
+   * The very first account becomes admin, and is accepted even when registration is closed.
+   *
+   * @throws {@link "lib/http-error"!HttpError} 403 `registration_closed` if registration is closed and an account already exists.
+   * @throws {@link "lib/http-error"!HttpError} 409 `account_exists` if the email or user ID is already taken.
+   */
+  public async register({ userId, email, authKey, recoveryAuthKey, wraps }: RegisterRequest): Promise<RegisterResponse> {
+    const [authHash, recoveryAuthHash] = await Promise.all([
+      hashSecret(fromB64(authKey)),
+      hashSecret(fromB64(recoveryAuthKey)),
+    ]);
+
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${REGISTER_LOCK})`);
+
+      const isFirst = (await tx.$count(users)) === 0;
+      if (!isFirst && !this.config.registrationOpen) throw new HttpError(403, "registration_closed");
+
+      const taken = await tx.$count(users, or(eq(users.id, userId), eq(users.email, normalizeEmail(email))));
+      if (taken > 0) throw new HttpError(409, "account_exists");
+
+      await tx.insert(users).values({
+        id: userId,
+        email: normalizeEmail(email),
+        auth_hash: authHash,
+        recovery_auth_hash: recoveryAuthHash,
+        is_admin: isFirst,
+      });
+      await tx.insert(keyWraps).values(wrapRows(userId, 1, wraps));
+      return { userId, isAdmin: isFirst };
+    });
+  }
+
+  /**
+   * Checks the auth key, opens a session, and returns the password wrap of the current DEK.
+   *
+   * @param userAgent - Stored with the session (truncated to 512 characters) to help users recognize it.
+   * @returns The response body, plus the session token (base64url) that the route sets as a cookie.
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_credentials` for a wrong key or an unknown email.
+   */
+  public async login(
+    email: string,
+    authKey: string,
+    userAgent: string | undefined,
+  ): Promise<LoginResponse & { session: { token: string; expiresAt: Date } }> {
+    const user = await this.findUser(email);
+    // Verified even when the email is unknown, so both cases take the same time.
+    if (!(await verifySecret(fromB64(authKey), user?.auth_hash)) || !user) {
+      throw new HttpError(401, "invalid_credentials");
+    }
+    const wrap = await this.findWrap(user.id, "password", user.dek_version);
+    const token = newToken();
+    const expiresAt = new Date(Date.now() + this.config.sessionTtlSeconds * 1000);
+    await this.db.insert(sessions).values({
+      token_hash: hashToken(token),
+      user_id: user.id,
+      user_agent: userAgent?.slice(0, 512) ?? null,
+      expires_at: expiresAt,
+    });
+
+    return {
+      session: { token: token.toString("base64url"), expiresAt },
+      userId: user.id,
+      dekVersion: user.dek_version,
+      wrap,
+    };
+  }
+
+  /**
+   * Checks the recovery auth key and issues a short-lived, single-use recovery token,
+   * along with the recovery wrap so the client can unlock its DEK.
+   *
+   * Issuing a new token invalidates the previous one.
+   *
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_credentials` for a wrong key or an unknown email.
+   */
+  public async startRecovery(email: string, recoveryAuthKey: string): Promise<RecoveryResponse> {
+    const user = await this.findUser(email);
+    if (!(await verifySecret(fromB64(recoveryAuthKey), user?.recovery_auth_hash)) || !user) {
+      throw new HttpError(401, "invalid_credentials");
+    }
+    const { wrappedKey, iv } = await this.findWrap(user.id, "recovery", user.dek_version);
+    const token = newToken();
+    const expiresAt = new Date(Date.now() + this.config.recoveryTokenTtlSeconds * 1000);
+    await this.db.transaction(async (tx) => {
+      // Only one active token per account.
+      await tx.delete(recoveryTokens).where(eq(recoveryTokens.user_id, user.id));
+      await tx.insert(recoveryTokens).values({ token_hash: hashToken(token), user_id: user.id, expires_at: expiresAt });
+    });
+
+    return {
+      recoveryToken: toB64(token),
+      expiresAt: expiresAt.toISOString(),
+      dekVersion: user.dek_version,
+      wrap: { wrappedKey, iv },
+    };
+  }
+
+  /**
+   * Consumes a recovery token and replaces the account's keys: new auth key hashes and
+   * new wraps for the current DEK version (the DEK itself does not change).
+   *
+   * Then revokes all access: sessions are deleted and device tokens are revoked.
+   *
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_recovery_token` if the token is unknown, expired, or already used.
+   */
+  public async completeRecovery(recoveryToken: string, { authKey, recoveryAuthKey, wraps }: NewKeys): Promise<void> {
+    // Cheap check before the Argon2 hashes, so they are not offered to anyone.
+    if ((await this.db.$count(recoveryTokens, validRecoveryToken(recoveryToken))) === 0) {
+      throw new HttpError(401, "invalid_recovery_token");
+    }
+    const [authHash, recoveryAuthHash] = await Promise.all([
+      hashSecret(fromB64(authKey)),
+      hashSecret(fromB64(recoveryAuthKey)),
+    ]);
+
+    await this.db.transaction(async (tx) => {
+      // Atomic delete: two concurrent requests cannot use the same token.
+      const [token] = await tx
+        .delete(recoveryTokens)
+        .where(validRecoveryToken(recoveryToken))
+        .returning({ userId: recoveryTokens.user_id });
+      if (!token) throw new HttpError(401, "invalid_recovery_token");
+      const { userId } = token;
+
+      const [user] = await tx
+        .update(users)
+        .set({ auth_hash: authHash, recovery_auth_hash: recoveryAuthHash, updated_at: sql`now()` })
+        .where(eq(users.id, userId))
+        .returning({ dekVersion: users.dek_version });
+      if (!user) throw new HttpError(401, "invalid_recovery_token");
+      const { dekVersion } = user;
+
+      await tx.delete(keyWraps).where(and(eq(keyWraps.user_id, userId), eq(keyWraps.dek_version, dekVersion)));
+      await tx.insert(keyWraps).values(wrapRows(userId, dekVersion, wraps));
+
+      await tx.delete(sessions).where(eq(sessions.user_id, userId));
+      await tx.delete(recoveryTokens).where(eq(recoveryTokens.user_id, userId));
+      await tx
+        .update(deviceTokens)
+        .set({ revoked_at: sql`now()` })
+        .where(and(eq(deviceTokens.user_id, userId), isNull(deviceTokens.revoked_at)));
+    });
+  }
+
+  /** Finds a user by email, after normalization. */
+  private async findUser(email: string) {
+    const [user] = await this.db.select().from(users).where(eq(users.email, normalizeEmail(email)));
+    return user;
+  }
+
+  /**
+   * Loads a DEK wrap, encoded for the client. `kdfSalt` and `kdfParams` are only meaningful for
+   * the `password` wrap.
+   *
+   * @throws Error if the wrap is missing, which would mean inconsistent data.
+   */
+  private async findWrap(userId: string, type: "password" | "recovery", dekVersion: number): Promise<PasswordWrap> {
+    const [wrap] = await this.db
+      .select()
+      .from(keyWraps)
+      .where(and(eq(keyWraps.user_id, userId), eq(keyWraps.type, type), eq(keyWraps.dek_version, dekVersion)));
+    if (!wrap) throw new Error(`Missing "${type}" wrap for user ${userId}`);
+    return {
+      wrappedKey: toB64(wrap.wrapped_key),
+      iv: toB64(wrap.iv),
+      // Always present for a "password" wrap (enforced by a database constraint).
+      kdfSalt: wrap.kdf_salt ? toB64(wrap.kdf_salt) : "",
+      kdfParams: wrap.kdf_params as KdfParams,
+    };
+  }
+}

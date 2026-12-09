@@ -1,0 +1,97 @@
+// @vitest-environment node
+// (jsdom has no crypto.subtle)
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { unwrapDek, deriveAccountKeys } from '@jobist/crypto';
+import { ApiError } from './api';
+import { formatRecoveryKey, login, parseRecoveryKey, register } from './auth';
+
+const fromB64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+
+interface Wrap { wrappedKey: string; iv: string; kdfSalt?: string; kdfParams?: unknown }
+interface Account { userId: string; email: string; authKey: string; recoveryAuthKey: string; wraps: { password: Wrap; recovery: Wrap } }
+
+/** In-memory fake of the /auth endpoints, with weak Argon2 parameters to keep the tests fast. */
+const fakeServer = () => {
+  const accounts = new Map<string, Account>();
+  const kdfParams = { alg: 'argon2id', m: 1024, t: 1, p: 1 };
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  const fetch = vi.fn((url: string, init: RequestInit) => Promise.resolve(handle(url, init)));
+  const handle = (url: string, init: RequestInit) => {
+    const body = JSON.parse(init.body as string) as Record<string, string>;
+    const account = accounts.get(body.email ?? '');
+    switch (url) {
+      case '/api/auth/prelogin':
+        return json(200, { kdfSalt: account?.wraps.password.kdfSalt ?? btoa('x'.repeat(16)), kdfParams });
+      case '/api/auth/register': {
+        const a = body as unknown as Account;
+        if (accounts.has(a.email)) return json(409, { message: 'account_exists' });
+        accounts.set(a.email, a);
+        return json(201, { userId: a.userId, isAdmin: accounts.size === 1 });
+      }
+      case '/api/auth/login':
+        if (!account || account.authKey !== body.authKey) return json(401, { message: 'invalid_credentials' });
+        return json(200, { userId: account.userId, dekVersion: 1, wrap: account.wraps.password });
+    }
+    return json(404, { message: 'not_found' });
+  };
+  return { accounts, fetch };
+};
+
+let server: ReturnType<typeof fakeServer>;
+beforeEach(() => {
+  server = fakeServer();
+  vi.stubGlobal('fetch', server.fetch);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('register', () => {
+  it('sends well-formed keys and wraps, then opens a session', async () => {
+    const { session, isAdmin, recoveryKey } = await register('a@example.com', 'correct horse battery');
+    const account = server.accounts.get('a@example.com')!;
+
+    expect(isAdmin).toBe(true);
+    expect(account.userId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(fromB64(account.authKey)).toHaveLength(32);
+    expect(fromB64(account.recoveryAuthKey)).toHaveLength(32);
+    expect(fromB64(account.wraps.password.wrappedKey)).toHaveLength(48);
+    expect(fromB64(account.wraps.password.kdfSalt!)).toHaveLength(16);
+    expect(session.userId).toBe(account.userId);
+    expect(session.dek).toHaveLength(32);
+
+    // The recovery key unlocks the same DEK, and matches the recoveryAuthKey sent to the server.
+    const recovery = await deriveAccountKeys(parseRecoveryKey(recoveryKey)!);
+    expect(btoa(String.fromCharCode(...recovery.authKey))).toBe(account.recoveryAuthKey);
+    const { wrappedKey, iv } = account.wraps.recovery;
+    expect(await unwrapDek(fromB64(wrappedKey), recovery.kek, fromB64(iv))).toEqual(session.dek);
+  });
+
+  it('reports an existing account', async () => {
+    await register('a@example.com', 'correct horse battery');
+    await expect(register('a@example.com', 'other password!')).rejects.toEqual(new ApiError(409, 'account_exists'));
+  });
+});
+
+describe('login', () => {
+  it('unlocks the same DEK as at registration', async () => {
+    const registered = await register('a@example.com', 'correct horse battery');
+    const session = await login('a@example.com', 'correct horse battery');
+    expect(session.dek).toEqual(registered.session.dek);
+  });
+
+  it('rejects a wrong password', async () => {
+    await register('a@example.com', 'correct horse battery');
+    await expect(login('a@example.com', 'wrong password!!')).rejects.toMatchObject({ code: 'invalid_credentials' });
+  });
+});
+
+describe('recovery key format', () => {
+  it('round-trips, ignoring case, spaces and dashes', () => {
+    const key = crypto.getRandomValues(new Uint8Array(32));
+    const text = formatRecoveryKey(key);
+    expect(text).toMatch(/^([0-9a-f]{4}-){15}[0-9a-f]{4}$/);
+    expect(parseRecoveryKey(text.toUpperCase().replaceAll('-', ' '))).toEqual(key);
+    expect(parseRecoveryKey('abcd')).toBeNull();
+  });
+});

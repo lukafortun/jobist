@@ -1,0 +1,84 @@
+/**
+ * Express application setup.
+ *
+ * @module
+ */
+import { STATUS_CODES } from "node:http";
+import express, { type ErrorRequestHandler } from "express";
+import { pinoHttp } from "pino-http";
+import type { Config } from "./config/env";
+import type { Db } from "./db/client";
+import { HttpError } from "./lib/http-error";
+import { logger } from "./logger";
+import { authRoutes } from "./modules/auth/auth.routes";
+import { AuthService } from "./modules/auth/auth.service";
+
+/** Dependencies of the application, injected so tests can use an in-memory database. */
+export interface AppDeps {
+  db: Db;
+  config: Config;
+  /** Enables request logging (default `true`). */
+  logRequests?: boolean;
+}
+
+/**
+ * Turns every error into a JSON response `{ statusCode, error, message }`:
+ * - {@link HttpError}: its status and code (and `details`, if any);
+ * - errors of `express.json()` (malformed JSON, body too large…): their status, with the body-parser error type as code;
+ * - anything else: logged, and answered with a 500 that reveals nothing.
+ */
+const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next) => {
+  let statusCode = 500;
+  let message = "internal_error";
+  let details: unknown;
+
+  if (err instanceof HttpError) {
+    ({ statusCode, message, details } = err);
+  } else if (isClientError(err)) {
+    statusCode = err.status;
+    message = err.type ?? "bad_request";
+  } else {
+    logger.error({ err, method: req.method, url: req.originalUrl }, "Unhandled error");
+  }
+
+  res.status(statusCode).json({ statusCode, error: STATUS_CODES[statusCode], message, ...(details === undefined ? {} : { details }) });
+};
+
+/** Errors raised by Express middlewares (body-parser…) for a bad request: 4xx `status`, and `expose` set. */
+const isClientError = (err: unknown): err is { status: number; type?: string } =>
+  typeof err === "object" &&
+  err !== null &&
+  "expose" in err &&
+  err.expose === true &&
+  "status" in err &&
+  typeof err.status === "number" &&
+  err.status >= 400 &&
+  err.status < 500;
+
+/**
+ * Builds the Express application with all its routes, without starting it.
+ *
+ * Routes: `GET /health`, `GET /config`, and the `/auth` module.
+ */
+export function buildApp({ db, config, logRequests = true }: AppDeps) {
+  const app = express();
+  app.disable("x-powered-by");
+  if (logRequests) app.use(pinoHttp({ logger }));
+  app.use(express.json());
+
+  app.get("/health", (_req, res) => {
+    res.status(204).end();
+  });
+  app.get("/config", (_req, res) => {
+    res.json({ version: "0.0.1" });
+  });
+
+  app.use("/auth", authRoutes({ service: new AuthService(db, config), secureCookies: config.secureCookies }));
+
+  app.use((_req, _res, next) => {
+    next(new HttpError(404, "not_found"));
+  });
+  app.use(errorHandler);
+
+  return app;
+}
