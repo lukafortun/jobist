@@ -7,6 +7,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Config } from "../../config/env";
+import { testConfig } from "../../test-config";
 import type { Db } from "../../db/client";
 import { pendingRegistrations, users } from "../../db/schema";
 import type { Mail } from "../../lib/mailer";
@@ -15,14 +16,7 @@ import { buildApp } from "../../server";
 // Registration with email verification on (`config.mail` set).
 
 const config: Config = {
-  databaseUrl: "pglite://memory",
-  host: "localhost",
-  port: 0,
-  registrationOpen: true,
-  preloginSecret: "test-secret-test-secret-test-secret",
-  sessionTtlSeconds: 3600,
-  recoveryTokenTtlSeconds: 900,
-  secureCookies: false,
+  ...testConfig,
   mail: { smtpUrl: "smtp://unused", from: "Jobist <no-reply@example.com>", publicUrl: "https://jobist.example", verificationTtlSeconds: 3600 },
 };
 
@@ -124,6 +118,21 @@ describe("POST /auth/register with email verification", () => {
 
     await request(server).post("/auth/verify-email").send({ token: tokenOf(mails[0]!) }).expect(401);
     await request(server).post("/auth/verify-email").send({ token: tokenOf(mails[1]!) }).expect(201);
+  });
+});
+
+describe("email limits", () => {
+  it("answers the same over the per-address limit, but sends nothing more", async () => {
+    const server = app({ rateLimit: { ...config.rateLimit, mailsPerAddressPerHour: 1 } });
+    const email = `${randomUUID()}@example.com`;
+
+    await request(server).post("/auth/register").send(newAccount(email)).expect(202);
+    const res = await request(server).post("/auth/register").send(newAccount(email)).expect(202);
+
+    expect(res.body).toEqual({ verificationSent: true });
+    await waitForMails(1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mails).toHaveLength(1);
   });
 });
 

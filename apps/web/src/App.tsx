@@ -37,6 +37,8 @@ const errorMessage = (error: unknown) => {
         return 'An account already exists with this email.';
       case 'registration_closed':
         return 'Registration is closed on this instance.';
+      case 'too_many_requests':
+        return 'Too many attempts. Wait a minute and try again.';
       case 'invalid_verification_token':
         return 'This link is invalid or has expired. Sign up again to get a new one.';
     }

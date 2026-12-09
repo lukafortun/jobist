@@ -54,6 +54,12 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Jobist <no-reply@localhost>}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      # nginx is the only proxy in front of the API: its X-Forwarded-For gives the client IP (for rate limits).
+      TRUST_PROXY: 1
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-20}
+      API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-300}
+      MAILS_PER_ADDRESS_PER_HOUR: ${MAILS_PER_ADDRESS_PER_HOUR:-3}
+      MAILS_PER_HOUR: ${MAILS_PER_HOUR:-100}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:

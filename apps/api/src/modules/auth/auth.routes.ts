@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { validateBody } from "../../lib/validate";
 import { requireAuth, SESSION_COOKIE, sessionCookieOptions, sessionToken } from "./auth.middleware";
 import {
@@ -22,6 +22,11 @@ export interface AuthRoutesOptions {
   service: AuthService;
   /** Sets the `Secure` flag on the session cookie (HTTPS only). */
   secureCookies: boolean;
+  /**
+   * Rate limit of the routes that do work (Argon2 hashing, emails, token checks): everything but `GET /me` and
+   * `POST /logout`. Optional: no limit by default.
+   */
+  limit?: RequestHandler;
 }
 
 /**
@@ -36,34 +41,34 @@ export interface AuthRoutesOptions {
  * - `GET /me`: account of the current session and its password wrap (401 without a valid session).
  * - `POST /logout`: deletes the current session, if any, and clears the cookie (204).
  */
-export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
+export const authRoutes = ({ service, secureCookies, limit = (_req, _res, next) => { next(); } }: AuthRoutesOptions) => {
   const router = Router();
   const cookieOptions = sessionCookieOptions(secureCookies);
 
-  router.post("/prelogin", validateBody(PreloginRequest), async (req, res) => {
+  router.post("/prelogin", limit, validateBody(PreloginRequest), async (req, res) => {
     res.json(await service.prelogin(req.body.email));
   });
 
-  router.post("/register", validateBody(RegisterRequest), async (req, res) => {
+  router.post("/register", limit, validateBody(RegisterRequest), async (req, res) => {
     const result = await service.register(req.body);
     res.status("verificationSent" in result ? 202 : 201).json(result);
   });
 
-  router.post("/verify-email", validateBody(VerifyEmailRequest), async (req, res) => {
+  router.post("/verify-email", limit, validateBody(VerifyEmailRequest), async (req, res) => {
     res.status(201).json(await service.verifyEmail(req.body.token));
   });
 
-  router.post("/login", validateBody(LoginRequest), async (req, res) => {
+  router.post("/login", limit, validateBody(LoginRequest), async (req, res) => {
     const { session, ...body } = await service.login(req.body.email, req.body.authKey, req.get("user-agent"));
     res.cookie(SESSION_COOKIE, session.token, { ...cookieOptions, expires: session.expiresAt });
     res.json(body);
   });
 
-  router.post("/recovery", validateBody(RecoveryRequest), async (req, res) => {
+  router.post("/recovery", limit, validateBody(RecoveryRequest), async (req, res) => {
     res.json(await service.startRecovery(req.body.email, req.body.recoveryAuthKey));
   });
 
-  router.post("/recovery/complete", validateBody(RecoveryCompleteRequest), async (req, res) => {
+  router.post("/recovery/complete", limit, validateBody(RecoveryCompleteRequest), async (req, res) => {
     await service.completeRecovery(req.body.recoveryToken, req.body);
     res.clearCookie(SESSION_COOKIE, cookieOptions).status(204).end();
   });

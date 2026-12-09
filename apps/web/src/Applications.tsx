@@ -6,6 +6,7 @@ import type { Session } from './lib/auth';
 import { createApplication, findDuplicates, loadApplications, type ApplicationRow } from './lib/applications';
 
 const errorMessage = (error: unknown) => {
+  if (error instanceof ApiError && error.code === 'too_many_requests') return 'Too many requests. Wait a minute and try again.';
   if (error instanceof ApiError) return `Server error (${String(error.status)} ${error.code}).`;
   if (error instanceof TypeError) return 'Server unreachable.';
   if (error instanceof Error && error.message === 'invalid_content') return 'Some fields are invalid.';

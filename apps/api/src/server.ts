@@ -11,6 +11,7 @@ import type { Config } from "./config/env";
 import type { Db } from "./db/client";
 import { HttpError } from "./lib/http-error";
 import type { Mailer } from "./lib/mailer";
+import { limitMailer, perIpLimit } from "./lib/rate-limit";
 import { logger } from "./logger";
 import { applicationsRoutes } from "./modules/applications/applications.routes";
 import { ApplicationsService } from "./modules/applications/applications.service";
@@ -72,6 +73,10 @@ export function buildApp({ db, config, logRequests = true, mailer = null }: AppD
   if (config.mail && !mailer) throw new Error("config.mail is set: a mailer is required");
   const app = express();
   app.disable("x-powered-by");
+  // Client IP behind reverse proxies (for rate limits): trust exactly `trustProxy` hops of X-Forwarded-For.
+  app.set("trust proxy", config.trustProxy);
+  // Before parsing bodies: refused requests cost as little as possible.
+  app.use(perIpLimit(config.rateLimit.apiPerMinute));
   if (logRequests) app.use(pinoHttp({ logger }));
   // Room for the largest application: 64 KiB of content, base64-encoded (~87 KB).
   app.use(express.json({ limit: "128kb" }));
@@ -84,8 +89,17 @@ export function buildApp({ db, config, logRequests = true, mailer = null }: AppD
     res.json({ version: "0.0.1", emailVerification: config.mail !== null });
   });
 
-  const authService = new AuthService(db, config, mailer);
-  app.use("/auth", authRoutes({ service: authService, secureCookies: config.secureCookies }));
+  const { mailsPerAddressPerHour, mailsPerHour } = config.rateLimit;
+  const limitedMailer = mailer && limitMailer(mailer, mailsPerAddressPerHour, mailsPerHour);
+  const authService = new AuthService(db, config, limitedMailer);
+  app.use(
+    "/auth",
+    authRoutes({
+      service: authService,
+      secureCookies: config.secureCookies,
+      limit: perIpLimit(config.rateLimit.authPerMinute),
+    }),
+  );
   app.use("/applications", applicationsRoutes({ service: new ApplicationsService(db), requireAuth: requireAuth(authService) }));
 
   app.use((_req, _res, next) => {
