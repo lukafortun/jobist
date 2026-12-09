@@ -6,22 +6,14 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Config } from "../../config/env";
+import { testConfig } from "../../test-config";
 import type { Db } from "../../db/client";
 import { deviceTokens, recoveryTokens, sessions, users } from "../../db/schema";
 import { buildApp } from "../../server";
 import { hashToken } from "../../lib/crypto";
 import request from "supertest";
 
-const baseConfig: Config = {
-  databaseUrl: "pglite://memory",
-  host: "localhost",
-  port: 0,
-  registrationOpen: true,
-  preloginSecret: "test-secret-test-secret-test-secret",
-  sessionTtlSeconds: 3600,
-  recoveryTokenTtlSeconds: 900,
-  secureCookies: false,
-};
+const baseConfig: Config = testConfig;
 
 const client = new PGlite();
 const db = drizzle({ client }) as unknown as Db;

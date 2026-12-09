@@ -1,7 +1,18 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Applications } from './Applications';
 import { ApiError } from './lib/api';
-import { fetchMe, login, logout, register, unlock, WrongPasswordError, type Me, type Session } from './lib/auth';
+import {
+  fetchMe,
+  login,
+  logout,
+  register,
+  unlock,
+  verifyEmail,
+  WrongPasswordError,
+  type Me,
+  type RegisterResult,
+  type Session,
+} from './lib/auth';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
 
 type View =
@@ -9,6 +20,8 @@ type View =
   | { name: 'login' }
   | { name: 'register' }
   | { name: 'recovery-key'; session: Session; recoveryKey: string; isAdmin: boolean }
+  | { name: 'check-email'; email: string; recoveryKey: string }
+  | { name: 'email-verified'; error: string | null }
   | { name: 'unlock'; me: Me }
   | { name: 'home'; session: Session };
 
@@ -24,6 +37,10 @@ const errorMessage = (error: unknown) => {
         return 'An account already exists with this email.';
       case 'registration_closed':
         return 'Registration is closed on this instance.';
+      case 'too_many_requests':
+        return 'Too many attempts. Wait a minute and try again.';
+      case 'invalid_verification_token':
+        return 'This link is invalid or has expired. Sign up again to get a new one.';
     }
     if (error.status === 400) return 'Invalid data.';
     return `Server error (${String(error.status)} ${error.code}).`;
@@ -32,8 +49,35 @@ const errorMessage = (error: unknown) => {
   return 'Unexpected error.';
 };
 
-/** Picks the screen to show from the server session and the stored DEK. Re-run at startup and after every lock. */
+/**
+ * Activates the account of a verification link (`/verify#token=…`). Cached by token: React runs effects twice in
+ * development, and a token works only once.
+ */
+const verifications = new Map<string, Promise<View>>();
+const verifyFromLink = (token: string) => {
+  let result = verifications.get(token);
+  if (!result) {
+    result = verifyEmail(token).then(
+      (): View => ({ name: 'email-verified', error: null }),
+      (e: unknown): View => ({ name: 'email-verified', error: errorMessage(e) }),
+    );
+    verifications.set(token, result);
+  }
+  return result;
+};
+
+/**
+ * Picks the screen to show: a verification link, or else from the server session and the stored DEK. Re-run at
+ * startup and after every lock.
+ */
 const resolveView = async (): Promise<View> => {
+  if (window.location.pathname === '/verify') {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
+    const view = await verifyFromLink(token);
+    // The link is used: leave it, so a reload does not replay it.
+    window.history.replaceState(null, '', '/');
+    return view;
+  }
   let me: Me;
   try {
     me = await fetchMe();
@@ -105,8 +149,12 @@ export function App() {
       {view.name === 'register' && (
         <AuthForm
           mode="register"
-          onRegistered={(result) => {
-            setView({ name: 'recovery-key', ...result });
+          onRegistered={(result, email) => {
+            setView(
+              result.kind === 'created'
+                ? { name: 'recovery-key', ...result }
+                : { name: 'check-email', email, recoveryKey: result.recoveryKey },
+            );
           }}
           onSwitch={() => {
             setView({ name: 'login' });
@@ -128,6 +176,42 @@ export function App() {
             }}
           >
             I've saved my key
+          </button>
+        </section>
+      )}
+      {view.name === 'check-email' && (
+        <section>
+          <h2>Check your inbox</h2>
+          <p>
+            We sent a link to <strong>{view.email}</strong>. Open it to activate your account. (If this address already
+            has an account, you will get an email saying so instead.)
+          </p>
+          <p>
+            Meanwhile, here is your recovery key. It lets you get your data back if you forget your password. Write it
+            down somewhere safe: it will never be shown again, and no one can retrieve it for you.
+          </p>
+          <pre>{view.recoveryKey}</pre>
+          <button
+            type="button"
+            onClick={() => {
+              setView({ name: 'login' });
+            }}
+          >
+            I've saved my key
+          </button>
+        </section>
+      )}
+      {view.name === 'email-verified' && (
+        <section>
+          <h2>{view.error ? 'Activation failed' : 'Email confirmed'}</h2>
+          <p role={view.error ? 'alert' : undefined}>{view.error ?? 'Your account is ready. You can now log in.'}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setView(view.error ? { name: 'register' } : { name: 'login' });
+            }}
+          >
+            {view.error ? 'Sign up' : 'Log in'}
           </button>
         </section>
       )}
@@ -209,7 +293,7 @@ type AuthFormProps =
   | { mode: 'login'; onDone: (session: Session) => void; onSwitch: () => void }
   | {
       mode: 'register';
-      onRegistered: (result: { session: Session; recoveryKey: string; isAdmin: boolean }) => void;
+      onRegistered: (result: RegisterResult, email: string) => void;
       onSwitch: () => void;
     };
 
@@ -231,7 +315,7 @@ function AuthForm(props: AuthFormProps) {
     setBusy(true);
     try {
       await nextFrame();
-      if (props.mode === 'register') props.onRegistered(await register(email, password));
+      if (props.mode === 'register') props.onRegistered(await register(email, password), email);
       else props.onDone(await login(email, password));
     } catch (e) {
       setError(errorMessage(e));

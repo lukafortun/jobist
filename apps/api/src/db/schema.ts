@@ -75,6 +75,26 @@ export const deviceTokens = pgTable("device_tokens", {
   index("device_tokens_user_idx").on(t.user_id)
 ]);
 
+/**
+ * Registrations waiting for their email to be verified (only when email sending is configured). Holds everything
+ * needed to create the account: on verification, the row is consumed and turned into a `users` row and its wraps.
+ * Only the SHA-256 of the verification token is stored. A new registration for the same email replaces the old one.
+ */
+export const pendingRegistrations = pgTable("pending_registrations", {
+  token_hash: bytea().primaryKey(),
+  user_id: uuid().notNull(),
+  email: text().notNull().unique(),
+  auth_hash: text().notNull(),
+  recovery_auth_hash: text().notNull(),
+  /** The `wraps` of the registration request, as sent (base64 values). */
+  wraps: jsonb().notNull(),
+  created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  expires_at: timestamp({ withTimezone: true }).notNull()
+}, (t) => [
+  check("pending_registrations_token_hash_size", sql`octet_length(${t.token_hash}) = 32`),
+  index("pending_registrations_expires_idx").on(t.expires_at)
+]);
+
 /** Single-use recovery tokens issued by `POST /auth/recovery`. Only the SHA-256 is stored. */
 export const recoveryTokens = pgTable("recovery_tokens", {
   token_hash: bytea().primaryKey(),
