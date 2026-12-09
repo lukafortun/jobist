@@ -25,7 +25,7 @@ export interface AuthRoutesOptions {
  * - `POST /login`: sets the `session` cookie and returns the password wrap.
  * - `POST /recovery`: returns a recovery token and the recovery wrap.
  * - `POST /recovery/complete`: replaces keys and wraps, revokes every session (204).
- * - `GET /me`: account of the current session (401 without a valid session).
+ * - `GET /me`: account of the current session and its password wrap (401 without a valid session).
  * - `POST /logout`: deletes the current session, if any, and clears the cookie (204).
  */
 export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
@@ -55,8 +55,8 @@ export const authRoutes = ({ service, secureCookies }: AuthRoutesOptions) => {
     res.clearCookie(SESSION_COOKIE, cookieOptions).status(204).end();
   });
 
-  router.get("/me", requireAuth(service), (_req, res) => {
-    res.json(res.locals.auth);
+  router.get("/me", requireAuth(service), async (_req, res) => {
+    res.json(await service.me(res.locals.auth));
   });
 
   router.post("/logout", async (req, res) => {

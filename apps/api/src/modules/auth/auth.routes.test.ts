@@ -344,7 +344,13 @@ describe("GET /auth/me (session middleware)", () => {
     const res = await me(server, await loginCookie(server, account));
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ userId: account.userId, email: account.email, isAdmin: true, dekVersion: 1 });
+    expect(res.body).toEqual({
+      userId: account.userId,
+      email: account.email,
+      isAdmin: true,
+      dekVersion: 1,
+      wrap: account.wraps.password,
+    });
   });
 
   it.each([

@@ -16,6 +16,7 @@ import { HttpError } from "../../lib/http-error";
 import type {
   KdfParams,
   LoginResponse,
+  MeResponse,
   NewKeys,
   PasswordWrap,
   PreloginResponse,
@@ -275,6 +276,16 @@ export class AuthService {
       await this.db.update(sessions).set({ last_seen_at: sql`now()` }).where(eq(sessions.token_hash, tokenHash));
     }
     return auth;
+  }
+
+  /**
+   * Account of the current session, with its password wrap: a client whose DEK was locked (page reloaded, idle
+   * timeout…) can unlock it again with the password only, without logging in again.
+   *
+   * Returning the wrap to a session holder exposes nothing new: it only opens with the password.
+   */
+  public async me(auth: AuthContext): Promise<MeResponse> {
+    return { ...auth, wrap: await this.findWrap(auth.userId, "password", auth.dekVersion) };
   }
 
   /** Deletes the session of a token. Does nothing if the token is malformed or unknown. */
