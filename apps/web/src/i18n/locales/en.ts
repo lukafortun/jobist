@@ -69,17 +69,24 @@ export const en = {
   auth: {
     login: {
       title: 'Log in',
+      subtitle: 'Your data is decrypted in this browser, never on the server.',
       submit: 'Log in',
+      prompt: 'No account yet?',
       switch: 'Create an account',
     },
     register: {
       title: 'Sign up',
+      subtitle: 'Your password never leaves your browser: it is what encrypts your data.',
       submit: 'Sign up',
-      switch: 'I already have an account',
+      prompt: 'Already have an account?',
+      switch: 'Log in',
     },
     email: 'Email',
     password: 'Password',
+    passwordHint: 'At least {min} characters. A few words in a row make a strong one.',
     confirmPassword: 'Confirm password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     passwordMismatch: 'Passwords do not match.',
     deriving: 'Deriving keys…',
     recoveryKey: {
@@ -89,7 +96,11 @@ export const en = {
         'Here is your recovery key. It lets you get your data back if you forget your password. Write it down somewhere safe: it will never be shown again, and no one can retrieve it for you.',
       meanwhile:
         'Meanwhile, here is your recovery key. It lets you get your data back if you forget your password. Write it down somewhere safe: it will never be shown again, and no one can retrieve it for you.',
-      saved: 'I’ve saved my key',
+      label: 'Recovery key',
+      copy: 'Copy',
+      copied: 'Copied',
+      confirm: 'I have saved my recovery key somewhere safe.',
+      continue: 'Continue',
     },
     checkEmail: {
       title: 'Check your inbox',
@@ -104,6 +115,7 @@ export const en = {
       title: 'Unlock',
       text: 'Logged in as {email}. Enter your password to unlock your data.',
       submit: 'Unlock',
+      notYou: 'Not you?',
     },
   },
 

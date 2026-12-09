@@ -66,17 +66,24 @@ export const fr: PartialMessages<Messages> = {
   auth: {
     login: {
       title: 'Connexion',
+      subtitle: 'Vos données sont déchiffrées dans ce navigateur, jamais sur le serveur.',
       submit: 'Se connecter',
+      prompt: 'Pas encore de compte ?',
       switch: 'Créer un compte',
     },
     register: {
       title: 'Inscription',
+      subtitle: 'Votre mot de passe ne quitte jamais votre navigateur : c’est lui qui chiffre vos données.',
       submit: 'S’inscrire',
-      switch: 'J’ai déjà un compte',
+      prompt: 'Déjà un compte ?',
+      switch: 'Se connecter',
     },
     email: 'E-mail',
     password: 'Mot de passe',
+    passwordHint: 'Au moins {min} caractères. Quelques mots à la suite font un mot de passe solide.',
     confirmPassword: 'Confirmer le mot de passe',
+    showPassword: 'Afficher le mot de passe',
+    hidePassword: 'Masquer le mot de passe',
     passwordMismatch: 'Les mots de passe ne correspondent pas.',
     deriving: 'Dérivation des clés…',
     recoveryKey: {
@@ -86,7 +93,11 @@ export const fr: PartialMessages<Messages> = {
         'Voici votre clé de récupération. Elle vous permet de retrouver vos données si vous oubliez votre mot de passe. Notez-la en lieu sûr : elle ne sera plus jamais affichée, et personne ne pourra la retrouver pour vous.',
       meanwhile:
         'En attendant, voici votre clé de récupération. Elle vous permet de retrouver vos données si vous oubliez votre mot de passe. Notez-la en lieu sûr : elle ne sera plus jamais affichée, et personne ne pourra la retrouver pour vous.',
-      saved: 'J’ai noté ma clé',
+      label: 'Clé de récupération',
+      copy: 'Copier',
+      copied: 'Copiée',
+      confirm: 'J’ai noté ma clé de récupération en lieu sûr.',
+      continue: 'Continuer',
     },
     checkEmail: {
       title: 'Consultez votre boîte de réception',
@@ -101,6 +112,7 @@ export const fr: PartialMessages<Messages> = {
       title: 'Déverrouiller',
       text: 'Connecté en tant que {email}. Saisissez votre mot de passe pour déverrouiller vos données.',
       submit: 'Déverrouiller',
+      notYou: 'Ce n’est pas vous ?',
     },
   },
 
