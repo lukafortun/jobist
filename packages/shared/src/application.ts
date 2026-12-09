@@ -34,7 +34,15 @@ export const APPLICATION_STATUSES = ["saved", "applied", "interview", "offer", "
  * - `rejected`: refused by the company;
  * - `withdrawn`: abandoned by the user.
  */
-export const ApplicationStatus = Type.Union(APPLICATION_STATUSES.map((status) => Type.Literal(status)));
+export const ApplicationStatus = Type.Union([
+  Type.Literal("saved"),
+  Type.Literal("applied"),
+  Type.Literal("interview"),
+  Type.Literal("offer"),
+  Type.Literal("accepted"),
+  Type.Literal("rejected"),
+  Type.Literal("withdrawn"),
+]);
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 /** Calendar date, `YYYY-MM-DD` (no time, no time zone). */
@@ -89,8 +97,9 @@ const EncryptedFields = {
   /** Random 12-byte IV, new at every encryption. */
   iv: Bytes(12),
   /**
-   * HMAC-SHA-256 of the normalized URL, with a key derived from the DEK: lets the server detect duplicates
-   * (same posting saved twice) without learning the URL. `null` if the application has no URL.
+   * HMAC-SHA-256 of the normalized URL, with a key derived from the DEK: lets a client find duplicates (same posting
+   * saved twice) without the server learning the URL. Duplicates are allowed: clients only warn about them.
+   * `null` if the application has no URL.
    */
   urlIndex: Type.Union([Bytes(32), Type.Null()]),
 };
@@ -106,7 +115,14 @@ export type CreateApplicationRequest = Static<typeof CreateApplicationRequest>;
 export const UpdateApplicationRequest = Type.Object({ revision: Type.Integer({ minimum: 1 }), ...EncryptedFields });
 export type UpdateApplicationRequest = Static<typeof UpdateApplicationRequest>;
 
-/** Application as returned by the API. Dates are ISO 8601 strings. */
+/**
+ * Query of `GET /applications`. With `urlIndex`, returns only the applications with that URL: lets a client that
+ * does not hold the whole list (the extension) check for a duplicate before saving.
+ */
+export const ListApplicationsQuery = Type.Object({ urlIndex: Type.Optional(Bytes(32)) });
+export type ListApplicationsQuery = Static<typeof ListApplicationsQuery>;
+
+/** Application as returned by the API. Dates are ISO 8601 strings. Deletion is permanent: there is no trash. */
 export interface Application {
   id: string;
   keyVersion: number;
@@ -117,6 +133,4 @@ export interface Application {
   revision: number;
   createdAt: string;
   updatedAt: string;
-  /** Set when the application is in the trash (soft delete), `null` otherwise. */
-  deletedAt: string | null;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { Applications } from './Applications';
 import { ApiError } from './lib/api';
 import { fetchMe, login, logout, register, unlock, WrongPasswordError, type Me, type Session } from './lib/auth';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
@@ -149,6 +150,7 @@ export function App() {
           <button type="button" onClick={() => void logOut(view.session)}>
             Log out
           </button>
+          <Applications session={view.session} />
         </section>
       )}
     </main>

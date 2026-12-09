@@ -6,7 +6,7 @@
  * @module
  */
 import { sql } from "drizzle-orm";
-import { boolean, bytea, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, bytea, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /**
  * User accounts. The email is stored normalized (trimmed, lowercase) and is the login identifier.
@@ -88,7 +88,8 @@ export const recoveryTokens = pgTable("recovery_tokens", {
 
 /**
  * Job applications. All content (company, position, status, notes…) is in `ciphertext`, encrypted with the DEK.
- * `url_index` is an HMAC of the normalized URL, for deduplication; `revision` is an optimistic lock.
+ * `url_index` is an HMAC of the normalized URL, to find duplicates (allowed: clients only warn about them);
+ * `revision` is an optimistic lock. Deletion is permanent.
  */
 export const applications = pgTable("applications", {
   id: uuid().primaryKey(),
@@ -99,13 +100,10 @@ export const applications = pgTable("applications", {
   url_index: bytea(),
   revision: integer().notNull().default(1),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  deleted_at: timestamp({ withTimezone: true })
+  updated_at: timestamp({ withTimezone: true }).notNull().defaultNow()
 }, (t) => [
   check("applications_iv_size", sql`octet_length(${t.iv}) = 12`),
   check("applications_url_index_size", sql`${t.url_index} IS NULL OR octet_length(${t.url_index}) = 32`),
   index("applications_user_idx").on(t.user_id, t.updated_at),
-  uniqueIndex("applications_url_idx")
-    .on(t.user_id, t.url_index)
-    .where(sql`${t.url_index} IS NOT NULL AND ${t.deleted_at} IS NULL`)
+  index("applications_url_idx").on(t.user_id, t.url_index).where(sql`${t.url_index} IS NOT NULL`)
 ]);

@@ -11,6 +11,9 @@ import type { Config } from "./config/env";
 import type { Db } from "./db/client";
 import { HttpError } from "./lib/http-error";
 import { logger } from "./logger";
+import { applicationsRoutes } from "./modules/applications/applications.routes";
+import { ApplicationsService } from "./modules/applications/applications.service";
+import { requireAuth } from "./modules/auth/auth.middleware";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { AuthService } from "./modules/auth/auth.service";
 
@@ -59,14 +62,15 @@ const isClientError = (err: unknown): err is { status: number; type?: string } =
 /**
  * Builds the Express application with all its routes, without starting it.
  *
- * Routes: `GET /health`, `GET /config`, and the `/auth` module. Routes that need a logged-in user use
+ * Routes: `GET /health`, `GET /config`, and the `/auth` and `/applications` modules. Routes that need a logged-in user use
  * `requireAuth` (`modules/auth/auth.middleware.ts`).
  */
 export function buildApp({ db, config, logRequests = true }: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   if (logRequests) app.use(pinoHttp({ logger }));
-  app.use(express.json());
+  // Room for the largest application: 64 KiB of content, base64-encoded (~87 KB).
+  app.use(express.json({ limit: "128kb" }));
   app.use(cookieParser());
 
   app.get("/health", (_req, res) => {
@@ -76,7 +80,9 @@ export function buildApp({ db, config, logRequests = true }: AppDeps) {
     res.json({ version: "0.0.1" });
   });
 
-  app.use("/auth", authRoutes({ service: new AuthService(db, config), secureCookies: config.secureCookies }));
+  const authService = new AuthService(db, config);
+  app.use("/auth", authRoutes({ service: authService, secureCookies: config.secureCookies }));
+  app.use("/applications", applicationsRoutes({ service: new ApplicationsService(db), requireAuth: requireAuth(authService) }));
 
   app.use((_req, _res, next) => {
     next(new HttpError(404, "not_found"));

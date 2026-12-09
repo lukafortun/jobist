@@ -11,18 +11,14 @@ const me = {
   wrap: { wrappedKey: 'AAAA', iv: 'AAAA', kdfSalt: 'AAAA', kdfParams: { alg: 'argon2id', m: 1024, t: 1, p: 1 } },
 };
 
-/** Answers GET /api/auth/me with the given account, or 401 if none. */
+/** Answers GET /api/auth/me with the given account (or 401 if none), and GET /api/applications with an empty list. */
 const serverSession = (account: typeof me | null) => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() =>
-      Promise.resolve(
-        account
-          ? new Response(JSON.stringify(account), { status: 200 })
-          : new Response(JSON.stringify({ message: 'unauthenticated' }), { status: 401 }),
-      ),
-    ),
-  );
+  const handle = (url: string) => {
+    if (!account) return new Response(JSON.stringify({ message: 'unauthenticated' }), { status: 401 });
+    if (url === '/api/applications') return new Response('[]', { status: 200 });
+    return new Response(JSON.stringify(account), { status: 200 });
+  };
+  vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(handle(url))));
 };
 
 beforeEach(() => {
@@ -53,6 +49,15 @@ describe('App', () => {
     saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Logged in' })).toBeInTheDocument();
+  });
+
+  it('shows the applications of an unlocked session', async () => {
+    serverSession(me);
+    saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Applications (0)' })).toBeInTheDocument();
+    expect(screen.getByText('No applications yet.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add an application' })).toBeInTheDocument();
   });
 
   it('locks: back to the unlock form', async () => {
