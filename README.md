@@ -1,0 +1,135 @@
+<p align="center">
+  <img src="apps/web/src/assets/logo-mark.svg" alt="" width="72" height="72" />
+</p>
+
+<h1 align="center">Jobist</h1>
+
+<p align="center">
+  A job application tracker with end-to-end encryption</br>
+  <i>your applications are encrypted in your browser, and the server only ever stores data it cannot read.</i>
+</p>
+
+<p align="center">
+  <a href="https://github.com/lukafortun/jobist/actions/workflows/ci.yml"><img src="https://github.com/lukafortun/jobist/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/status-alpha-dc7d45" alt="Status: alpha" />
+</p>
+
+---
+
+> [!WARNING]
+> Jobist is in **alpha**. Expect breaking changes, and keep a backup of anything you track with it.
+
+## Features
+
+- **One list for your job search**: company, position, status, salary, location, the full posting text and your
+  notes, from the first bookmark to the signed offer.
+- **Fast to use**: search, filter by status, sort by any column, change a status right from the table.
+- **End-to-end encrypted**: nothing readable ever leaves your browser (see [Security](#security)).
+- **Self-hostable**: Docker Compose, Helm, or a plain systemd service.
+
+A browser extension to save postings from job boards in one click (Chrome and Firefox) is on the way.
+
+## Security
+
+Jobist is built so that the server **cannot** read your data, even if its database leaks.
+
+```mermaid
+sequenceDiagram
+  participant B as Your browser
+  participant S as Server
+  Note over B: Your password is turned into two keys<br/>(Argon2id + HKDF): a login key and an unlock key
+  B->>S: Login key, to prove who you are
+  S-->>B: Your data key, encrypted with your unlock key
+  Note over B: Decrypts the data key<br/>with the unlock key
+  B->>S: Your applications, encrypted with the data key (AES-256-GCM)
+  Note over S: Stores only what it cannot read:<br/>no password, no key, no data in clear
+```
+
+- Your password never leaves your browser. It is stretched with **Argon2id**, and keys are derived from it with
+  **HKDF**: one proves who you are to the server, the other unlocks your data key.
+- Each application is encrypted with **AES-256-GCM** under that data key, in your browser, before it is sent.
+- At sign-up you get a **recovery key**, the only other way to unlock your data. Lose both your password and the
+  recovery key, and no one (not even the server's admin) can recover your data.
+- The server does not reveal whether an account exists, rate-limits authentication and emails, and is served with a
+  strict Content Security Policy (Trusted Types included).
+
+## Quick start
+
+With Docker and Docker Compose:
+
+```sh
+git clone https://github.com/lukafortun/jobist && cd jobist/deploy/compose
+cp .env.example .env
+# fill in POSTGRES_PASSWORD and PRELOGIN_SECRET (openssl rand -base64 48)
+docker compose up -d --build
+```
+
+Then open <http://localhost:8080>. The first account you create becomes the administrator.
+
+## Deployment
+
+| Method | Where | For |
+| --- | --- | --- |
+| Docker Compose | [`deploy/compose`](deploy/compose) | a single server, or trying it out |
+| Helm chart | [`deploy/helm/jobist`](deploy/helm/jobist) | Kubernetes |
+
+
+Released images are published on GitHub Container Registry for amd64 and arm64:
+`ghcr.io/lukafortun/jobist-api`, `jobist-web` and `jobist-migrate` (database migrations).
+
+```sh
+helm install jobist deploy/helm/jobist -n jobist --create-namespace \
+  --set publicUrl=https://jobist.example.com --set ingress.host=jobist.example.com
+```
+
+Whatever the method, serve Jobist over **HTTPS**: session cookies are `Secure`, so logging in only works over HTTPS
+(or on `localhost`).
+
+### Configuration
+
+The API is configured with environment variables. The main ones:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | PostgreSQL connection URL |
+| `PRELOGIN_SECRET` | yes | Random secret, at least 32 characters. Never change it once users exist. |
+| `PUBLIC_URL` | | Address of the site, used in the links of emails |
+| `REGISTRATION_OPEN` | | `false` to allow only the first account (the admin) |
+| `SMTP_URL`, `MAIL_FROM` | | Turn on email verification of new accounts |
+| `TRUST_PROXY` | | Number of reverse proxies in front of the API, to rate-limit by the real client IP |
+
+The full list, with rate limits and durations, is in [`deploy/compose/.env.example`](deploy/compose/.env.example) and
+[`apps/api/src/config/env.ts`](apps/api/src/config/env.ts).
+
+## Development
+
+Requirements: Node.js 22 or later, pnpm, and Docker for the database.
+
+```sh
+pnpm install
+docker run -d --name jobist-db -p 5432:5432 \
+  -e POSTGRES_USER=jobist -e POSTGRES_PASSWORD=jobist -e POSTGRES_DB=jobist postgres:17-alpine
+cp apps/api/.env.example apps/api/.env          # fill in PRELOGIN_SECRET (openssl rand -base64 48)
+pnpm --filter @jobist/api exec drizzle-kit migrate
+pnpm dev                                        # API on :3000, web app on http://localhost:5173
+```
+
+| Command | |
+| --- | --- |
+| `pnpm test` | All tests: unit, API integration (in-memory PostgreSQL), front components |
+| `pnpm lint` | ESLint, with strict type-checked rules |
+| `pnpm typecheck` | TypeScript in every package |
+| `pnpm build` | Builds every app |
+
+### Project layout
+
+```
+apps/
+  api/         Express API: Drizzle ORM on PostgreSQL, TypeBox validation
+  web/         React front: landing page and the vault, plus its nginx configuration
+  extension/   Browser extension (early stage)
+packages/
+  crypto/      Client-side cryptography: key derivation, key wrapping, encryption
+  shared/      Schemas and types shared by the API and the clients
+deploy/        Docker Compose, Helm chart
+```
