@@ -1,0 +1,61 @@
+{{- if .Values.networkPolicy.enabled }}
+# Anything may reach the web pods (through the ingress); only they reach the API; only the API and the migrations reach
+# the database. Nothing else comes in.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "jobist.fullname" . }}-web
+  labels:
+    {{- include "jobist.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "jobist.selectorLabels" (dict "ctx" . "component" "web") | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "jobist.fullname" . }}-api
+  labels:
+    {{- include "jobist.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "jobist.selectorLabels" (dict "ctx" . "component" "api") | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "jobist.selectorLabels" (dict "ctx" . "component" "web") | nindent 14 }}
+      ports:
+        - port: 3000
+{{- if .Values.postgresql.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "jobist.fullname" . }}-postgresql
+  labels:
+    {{- include "jobist.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "jobist.selectorLabels" (dict "ctx" . "component" "postgresql") | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "jobist.selectorLabels" (dict "ctx" . "component" "api") | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "jobist.selectorLabels" (dict "ctx" . "component" "migrate") | nindent 14 }}
+      ports:
+        - port: 5432
+{{- end }}
+{{- end }}

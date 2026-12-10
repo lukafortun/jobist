@@ -19,10 +19,11 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
 COPY . .
 RUN pnpm --filter @jobist/api build
 
-# One-shot job: applies the Drizzle migrations, then exits.
+# One-shot job: applies the Drizzle migrations, then exits. drizzle-kit is run directly, not through `pnpm exec`: pnpm
+# would first check the installed dependencies and try to reinstall them, which fails on a read-only filesystem.
 FROM build AS migrate
 WORKDIR /repo/apps/api
-CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
+CMD ["node_modules/.bin/drizzle-kit", "migrate"]
 
 # Production dependencies of the API only.
 FROM base AS deps

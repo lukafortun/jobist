@@ -1,0 +1,105 @@
+# Jobist Helm chart.
+#
+#   helm install jobist deploy/helm/jobist -n jobist --create-namespace \
+#     --set publicUrl=https://jobist.example.com --set ingress.host=jobist.example.com
+#
+# Secrets left empty here are generated at install and kept on upgrades.
+
+image:
+  # Images are <registry>/jobist-api, jobist-migrate and jobist-web.
+  registry: ghcr.io/lukafortun
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# DNS domain of the cluster, for the full service names nginx needs.
+clusterDomain: cluster.local
+
+# Address of the site, used in the links of emails. Must match ingress.host (HTTPS: cookies are Secure).
+publicUrl: https://jobist.example.com
+
+# Anyone can sign up when true; when false, only the first account (the admin) can be created.
+registrationOpen: true
+
+# Proxies in front of the API: the ingress controller, then the web pod's nginx. Their X-Forwarded-For gives the client
+# IP, for the rate limits. Change it if requests to the API go through more or fewer proxies.
+trustProxy: 2
+
+rateLimits:
+  authPerMinute: 20
+  apiPerMinute: 300
+  mailsPerAddressPerHour: 3
+  mailsPerHour: 100
+
+# Email verification of new accounts: on when an SMTP URL is set (smtp:// or smtps://user:password@host:port).
+mail:
+  smtpUrl: ""
+  from: Jobist <no-reply@jobist.example.com>
+
+secrets:
+  # Secret of the "prelogin" step (fake salts for unknown emails). Generated if empty. Never change it once users exist.
+  preloginSecret: ""
+  # Use a Secret you manage instead of the chart's: keys PRELOGIN_SECRET, DATABASE_URL, optionally SMTP_URL, and
+  # POSTGRES_PASSWORD when the bundled database is enabled.
+  existingSecret: ""
+
+api:
+  # Rate limits are counted in memory, per pod: keep 1 replica, or they apply per pod.
+  replicas: 1
+  # Each login hashes with Argon2 (19 MiB).
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+migrate:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+# Bundled PostgreSQL: one instance with a persistent volume, fine for a small install. For anything serious, disable it
+# and point externalDatabase.url at a managed or operated database (backups, failover).
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  auth:
+    username: jobist
+    database: jobist
+    # Generated if empty.
+    password: ""
+  persistence:
+    size: 5Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+externalDatabase:
+  # postgres://user:password@host:5432/database, when postgresql.enabled is false (and no existingSecret).
+  url: ""
+
+ingress:
+  enabled: true
+  className: ""
+  host: jobist.example.com
+  annotations: {}
+    # cert-manager.io/cluster-issuer: letsencrypt
+  tls:
+    enabled: true
+    secretName: jobist-tls
+
+# Only allows web -> API -> database traffic. Needs a network plugin that enforces NetworkPolicies (Calico, Cilium…).
+networkPolicy:
+  enabled: false

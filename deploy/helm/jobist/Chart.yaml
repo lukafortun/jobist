@@ -1,0 +1,11 @@
+apiVersion: v2
+name: jobist
+description: Job application tracker with end-to-end encryption (zero-knowledge server).
+type: application
+# Version of the chart itself; appVersion is the Jobist release its images come from.
+version: 0.1.0
+appVersion: 0.1.0-alpha.1
+home: https://github.com/lukafortun/jobist
+sources:
+  - https://github.com/lukafortun/jobist
+keywords: [jobs, tracker, encryption, zero-knowledge]

@@ -1,0 +1,21 @@
+Jobist {{ .Chart.AppVersion }} is installed in the {{ .Release.Namespace }} namespace.
+
+{{- if .Values.ingress.enabled }}
+Site: {{ .Values.publicUrl }} (ingress host {{ .Values.ingress.host }}).
+{{- if not .Values.ingress.tls.enabled }}
+Warning: TLS is off. Session cookies are Secure: logging in needs HTTPS in front of the ingress.
+{{- end }}
+{{- else }}
+No ingress. To try it locally:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "jobist.fullname" . }}-web 8080:80
+then open http://localhost:8080 (cookies are Secure: browsers accept them on localhost only).
+{{- end }}
+
+The first account created becomes the administrator.
+{{- if not .Values.secrets.existingSecret }}
+Generated secrets (prelogin secret, database password) are kept in the {{ include "jobist.secretName" . }} Secret:
+back it up. Changing the prelogin secret later would let anyone tell which accounts exist.
+{{- end }}
+{{- if .Values.postgresql.enabled }}
+The bundled PostgreSQL has no backups: set some up, or use an external database (postgresql.enabled=false).
+{{- end }}
