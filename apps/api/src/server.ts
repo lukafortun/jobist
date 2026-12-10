@@ -18,6 +18,8 @@ import { ApplicationsService } from "./modules/applications/applications.service
 import { requireAuth } from "./modules/auth/auth.middleware";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { AuthService } from "./modules/auth/auth.service";
+// The version reported by /config: the API package's, inlined at build time.
+import packageJson from "../package.json" with { type: "json" };
 
 /** Dependencies of the application, injected so tests can use an in-memory database. */
 export interface AppDeps {
@@ -86,7 +88,7 @@ export function buildApp({ db, config, logRequests = true, mailer = null }: AppD
     res.status(204).end();
   });
   app.get("/config", (_req, res) => {
-    res.json({ version: "0.0.1", emailVerification: config.mail !== null });
+    res.json({ version: packageJson.version, emailVerification: config.mail !== null });
   });
 
   const { mailsPerAddressPerHour, mailsPerHour } = config.rateLimit;
