@@ -210,4 +210,23 @@ describe('ApplicationsPage', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Rejected' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('changed elsewhere');
   });
+
+  it('sorts by a column: ascending, descending, then back to the default order', () => {
+    renderPage('tracked');
+    const header = () => screen.getByRole('columnheader', { name: /Company/ });
+    const byCompany = screen.getByRole('button', { name: 'Company' });
+    const defaultOrder = companies();
+
+    fireEvent.click(byCompany);
+    expect(header()).toHaveAttribute('aria-sort', 'ascending');
+    expect(companies()).toEqual(['Atlantis Cloud', 'Océane Soft', 'Sirius Tech', 'Unable to decrypt this application.']);
+
+    fireEvent.click(byCompany);
+    expect(header()).toHaveAttribute('aria-sort', 'descending');
+    expect(companies()).toEqual(['Sirius Tech', 'Océane Soft', 'Atlantis Cloud', 'Unable to decrypt this application.']);
+
+    fireEvent.click(byCompany);
+    expect(header()).not.toHaveAttribute('aria-sort');
+    expect(companies()).toEqual(defaultOrder);
+  });
 });

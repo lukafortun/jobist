@@ -9,6 +9,7 @@ import { describeError } from '../lib/errors';
 import { ApplicationDetailDialog } from './ApplicationDetailDialog';
 import { ApplicationFormDialog } from './ApplicationFormDialog';
 import { shortUrl } from './format';
+import { nextSort, SORTABLE_COLUMNS, sortRows, type Sort, type SortColumn } from './sort';
 
 type DecryptedRow = ApplicationRow & { content: ApplicationContent };
 
@@ -42,8 +43,9 @@ export function ApplicationsPage({
   onSaved: (row: ApplicationRow) => void;
   onDeleted: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort | null>(null);
   const [filter, setFilter] = useState<ApplicationStatus | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   /** Application whose status is being saved from the table, and the error of the last such change. */
@@ -86,14 +88,15 @@ export function ApplicationsPage({
 
   const visible = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
-    return scoped.filter(({ content }) => {
+    const matching = scoped.filter(({ content }) => {
       if (activeFilter && content?.status !== activeFilter) return false;
       if (words.length === 0) return true;
       if (!content) return false;
       const haystack = fold([content.company, content.position, content.location ?? ''].join(' '));
       return words.every((word) => haystack.includes(word));
     });
-  }, [scoped, activeFilter, query]);
+    return sortRows(matching, sort, locale);
+  }, [scoped, activeFilter, query, sort, locale]);
 
   return (
     <>
@@ -155,6 +158,10 @@ export function ApplicationsPage({
       ) : (
         <ApplicationsTable
           rows={visible}
+          sort={sort}
+          onSort={(column) => {
+            setSort(nextSort(sort, column));
+          }}
           savingStatus={savingStatus}
           onOpen={(id) => {
             setDialog({ kind: 'detail', id });
@@ -220,15 +227,19 @@ function FilterChip({ label, count, active, onClick }: { label: string; count: n
   );
 }
 
-const COLUMNS = ['company', 'status', 'position', 'url', 'location', 'salary', 'appliedAt'] as const;
+const COLUMNS = SORTABLE_COLUMNS;
 
 function ApplicationsTable({
   rows,
+  sort,
+  onSort,
   savingStatus,
   onOpen,
   onStatusChange,
 }: {
   rows: ApplicationRow[];
+  sort: Sort | null;
+  onSort: (column: SortColumn) => void;
   savingStatus: string | null;
   onOpen: (id: string) => void;
   onStatusChange: (row: DecryptedRow, status: ApplicationStatus) => void;
@@ -239,11 +250,27 @@ function ApplicationsTable({
       <table className="vault-table">
         <thead>
           <tr>
-            {COLUMNS.map((column) => (
-              <th key={column} scope="col">
-                {t(`applications.columns.${column}`)}
-              </th>
-            ))}
+            {COLUMNS.map((column) => {
+              const direction = sort?.column === column ? sort.direction : undefined;
+              return (
+                <th key={column} scope="col" aria-sort={direction}>
+                  <button
+                    type="button"
+                    className="vault-sort"
+                    data-direction={direction}
+                    onClick={() => {
+                      onSort(column);
+                    }}
+                  >
+                    {t(`applications.columns.${column}`)}
+                    <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">
+                      <path className="vault-sort-up" d="M2 5.5 5 2.5 8 5.5" />
+                      <path className="vault-sort-down" d="M2 8.5 5 11.5 8 8.5" />
+                    </svg>
+                  </button>
+                </th>
+              );
+            })}
             <th scope="col">
               <span className="sr-only">{t('applications.detail.details')}</span>
             </th>
