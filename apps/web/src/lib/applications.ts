@@ -8,8 +8,14 @@ import {
   normalizeUrl,
   type ApplicationKeys,
 } from '@jobist/crypto';
-import type { Application, ApplicationContent, CreateApplicationRequest } from '@jobist/shared';
-import { get, post } from './api';
+import {
+  APPLICATION_CONTENT_VERSION,
+  type Application,
+  type ApplicationContent,
+  type CreateApplicationRequest,
+  type UpdateApplicationRequest,
+} from '@jobist/shared';
+import { del, get, post, put } from './api';
 import { fromB64, toB64 } from './b64';
 import type { Session } from './auth';
 
@@ -38,6 +44,17 @@ export async function loadApplications(keys: ApplicationKeys): Promise<Applicati
   return Promise.all(applications.map((application) => decryptRow(keys, application)));
 }
 
+/** Encrypts a content for an application id, with the URL index used to spot duplicates. */
+const seal = async (session: Session, keys: ApplicationKeys, id: string, content: ApplicationContent) => {
+  const { ciphertext, iv } = await encryptApplication(keys, id, session.dekVersion, content);
+  return {
+    keyVersion: session.dekVersion,
+    ciphertext: toB64(ciphertext),
+    iv: toB64(iv),
+    urlIndex: content.url === undefined ? null : toB64(await computeUrlIndex(keys, content.url)),
+  };
+};
+
 /** Encrypts and creates an application. */
 export async function createApplication(
   session: Session,
@@ -45,17 +62,50 @@ export async function createApplication(
   content: ApplicationContent,
 ): Promise<ApplicationRow> {
   const id = crypto.randomUUID();
-  const { ciphertext, iv } = await encryptApplication(keys, id, session.dekVersion, content);
-  const body: CreateApplicationRequest = {
-    id,
-    keyVersion: session.dekVersion,
-    ciphertext: toB64(ciphertext),
-    iv: toB64(iv),
-    urlIndex: content.url === undefined ? null : toB64(await computeUrlIndex(keys, content.url)),
-  };
+  const body: CreateApplicationRequest = { id, ...(await seal(session, keys, id, content)) };
   const application = await post<Application>('/applications', body);
   return { application, content };
 }
+
+/**
+ * Encrypts and saves a new version of an application. Sends the revision it was read at: if it changed since (another
+ * tab or device), the API refuses with 409 `revision_conflict` instead of overwriting.
+ */
+export async function updateApplication(
+  session: Session,
+  keys: ApplicationKeys,
+  row: ApplicationRow,
+  content: ApplicationContent,
+): Promise<ApplicationRow> {
+  const { id, revision } = row.application;
+  const body: UpdateApplicationRequest = { revision, ...(await seal(session, keys, id, content)) };
+  const application = await put<Application>(`/applications/${id}`, body);
+  return { application, content };
+}
+
+/** Deletes an application, permanently. */
+export async function deleteApplication(id: string): Promise<void> {
+  await del(`/applications/${id}`);
+}
+
+/**
+ * Whether this client may rewrite a content: not when a newer client wrote it, since this one would drop what it does
+ * not know.
+ */
+export const canEdit = (content: ApplicationContent) => content.v <= APPLICATION_CONTENT_VERSION;
+
+/**
+ * The content after an edit: the edited fields replace the old ones (an `undefined` one removes it), and properties
+ * this client does not know, written by a newer one, are kept.
+ */
+export const editedContent = (original: ApplicationContent, changes: ContentChanges): ApplicationContent =>
+  Object.fromEntries(
+    Object.entries({ ...original, ...changes, v: original.v }).filter(([, value]) => value !== undefined),
+  ) as ApplicationContent;
+
+/** The fields a form edits: the required ones, and the optional ones (`undefined` when emptied). */
+export type ContentChanges = Pick<ApplicationContent, 'company' | 'position' | 'status'> &
+  Partial<Record<'url' | 'location' | 'salary' | 'appliedAt' | 'description' | 'notes', string | undefined>>;
 
 /**
  * Applications already saved with the same posting URL (after normalization). The web app holds the whole list in

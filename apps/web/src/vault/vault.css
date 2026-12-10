@@ -303,6 +303,40 @@
   text-decoration-color: var(--orange);
 }
 
+.vault-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.vault-row:hover {
+  background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+}
+
+.vault-table .vault-open-cell {
+  width: 1%;
+  padding-right: 16px;
+  padding-left: 0;
+}
+
+.vault-open {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--brown);
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.vault-row:hover .vault-open,
+.vault-open:focus-visible {
+  opacity: 1;
+}
+
 .vault-undecryptable {
   font-style: italic;
   opacity: 0.75;
@@ -373,7 +407,7 @@
 
 .modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
@@ -383,21 +417,31 @@
   font-weight: 700;
 }
 
+.modal-subtitle {
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
 .modal-close {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
-  background: transparent;
+  border-radius: 50%;
+  background: var(--beige-tint);
   color: var(--brown);
   cursor: pointer;
 }
 
 .modal-close:hover {
-  background: var(--beige-tint);
+  background: var(--beige);
+}
+
+.modal:focus {
+  outline: none;
 }
 
 .modal-form {
@@ -441,6 +485,72 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* Details */
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  margin: 0;
+}
+
+.detail-item {
+  min-width: 0;
+}
+
+.detail-wide {
+  grid-column: 1 / -1;
+}
+
+.detail-item dt {
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.detail-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Description and notes: line breaks kept, long ones scroll inside their own box. */
+.detail-text {
+  max-height: 280px;
+  overflow-y: auto;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.detail-url {
+  text-decoration: underline;
+  text-decoration-color: var(--beige);
+  text-underline-offset: 3px;
+}
+
+.detail-url:hover {
+  text-decoration-color: var(--orange);
+}
+
+/* Delete on the left, close and edit on the right. */
+.detail-actions > :first-child {
+  margin-right: auto;
+}
+
+.detail-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--orange) 14%, var(--cream));
+}
+
+.detail-confirm p {
+  color: var(--danger);
+  font-weight: 500;
 }
 
 /* Smaller screens: the sidebar becomes a bar on top. */
@@ -492,7 +602,8 @@
 }
 
 @media (max-width: 560px) {
-  .modal-grid {
+  .modal-grid,
+  .detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

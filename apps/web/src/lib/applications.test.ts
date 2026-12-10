@@ -1,14 +1,38 @@
 // @vitest-environment node
 // (jsdom has no crypto.subtle)
 import { deriveApplicationKeys, generateDek } from '@jobist/crypto';
-import type { Application, ApplicationContent, CreateApplicationRequest } from '@jobist/shared';
+import type { Application, ApplicationContent, CreateApplicationRequest, UpdateApplicationRequest } from '@jobist/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApplication, findDuplicates, loadApplications } from './applications';
+import {
+  canEdit,
+  createApplication,
+  deleteApplication,
+  editedContent,
+  findDuplicates,
+  loadApplications,
+  updateApplication,
+} from './applications';
 
-/** In-memory fake of GET and POST /applications. */
+/** In-memory fake of GET, POST, PUT and DELETE /applications. */
 const fakeServer = () => {
   const stored: Application[] = [];
   const handle = (url: string, init: RequestInit) => {
+    const one = /^\/api\/applications\/(.+)$/.exec(url);
+    if (one) {
+      const index = stored.findIndex((a) => a.id === one[1]);
+      if (index === -1) return new Response(JSON.stringify({ message: 'not_found' }), { status: 404 });
+      if (init.method === 'DELETE') {
+        stored.splice(index, 1);
+        return new Response(null, { status: 204 });
+      }
+      const current = stored[index]!;
+      const body = JSON.parse(init.body as string) as UpdateApplicationRequest;
+      if (body.revision !== current.revision) return new Response(JSON.stringify({ message: 'revision_conflict' }), { status: 409 });
+      const { revision: _, ...fields } = body;
+      const updated: Application = { ...current, ...fields, revision: current.revision + 1, updatedAt: new Date().toISOString() };
+      stored[index] = updated;
+      return new Response(JSON.stringify(updated), { status: 200 });
+    }
     if (url !== '/api/applications') return new Response(null, { status: 404 });
     if (init.method === 'POST') {
       const body = JSON.parse(init.body as string) as CreateApplicationRequest;
@@ -84,5 +108,49 @@ describe('findDuplicates', () => {
     expect(findDuplicates(rows, 'https://JOBS.example.com/123/#apply')).toEqual([saved]);
     expect(findDuplicates(rows, 'https://jobs.example.com/456')).toEqual([]);
     expect(findDuplicates(rows, 'not a url')).toEqual([]);
+  });
+});
+
+describe('updateApplication / deleteApplication', () => {
+  it('sends the new version encrypted, with the revision it was read at', async () => {
+    const { session, keys } = await setup();
+    const row = await createApplication(session, keys, content);
+    const updated = await updateApplication(session, keys, row, { ...content, status: 'interview', notes: 'Call on Monday' });
+
+    expect(updated.application.revision).toBe(2);
+    expect(JSON.stringify(server.stored[0])).not.toContain('Monday');
+    expect(await loadApplications(keys)).toEqual([{ application: updated.application, content: updated.content }]);
+    expect(updated.content?.notes).toBe('Call on Monday');
+  });
+
+  it('refuses to overwrite a newer revision', async () => {
+    const { session, keys } = await setup();
+    const row = await createApplication(session, keys, content);
+    await updateApplication(session, keys, row, { ...content, status: 'interview' });
+    await expect(updateApplication(session, keys, row, { ...content, status: 'offer' })).rejects.toMatchObject({
+      status: 409,
+      code: 'revision_conflict',
+    });
+  });
+
+  it('deletes', async () => {
+    const { session, keys } = await setup();
+    const row = await createApplication(session, keys, content);
+    await deleteApplication(row.application.id);
+    expect(server.stored).toEqual([]);
+  });
+});
+
+describe('editedContent', () => {
+  it('replaces the edited fields, removes emptied ones, and keeps unknown ones', () => {
+    const original = { ...content, location: 'Paris', contacts: ['Ada'] } as ApplicationContent;
+    const edited = editedContent(original, { company: 'Acme', position: 'Lead', status: 'offer', location: undefined, salary: '60k' });
+    expect(edited).toEqual({ ...content, position: 'Lead', status: 'offer', salary: '60k', contacts: ['Ada'] });
+    expect('location' in edited).toBe(false);
+  });
+
+  it('may not rewrite content saved by a newer version', () => {
+    expect(canEdit(content)).toBe(true);
+    expect(canEdit({ ...content, v: content.v + 1 })).toBe(false);
   });
 });

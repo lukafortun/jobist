@@ -87,6 +87,17 @@ body:has(.theme) {
   background: var(--orange);
 }
 
+/* Irreversible actions (deleting). */
+.btn-danger {
+  background: var(--danger);
+  color: var(--cream);
+}
+
+.btn-danger:hover,
+.btn-danger:disabled:hover {
+  background: color-mix(in srgb, var(--danger) 85%, var(--ink));
+}
+
 .btn-secondary {
   /* Same outer size as the primary button: the 1.5px border is taken from the padding. */
   padding: calc(0.875em - 1.5px) calc(1.5em - 1.5px);

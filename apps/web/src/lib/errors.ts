@@ -17,6 +17,10 @@ export const describeError = (t: I18n['t'], error: unknown): string => {
         return t('errors.tooManyRequests');
       case 'invalid_verification_token':
         return t('errors.invalidVerificationToken');
+      case 'revision_conflict':
+        return t('errors.revisionConflict');
+      case 'not_found':
+        return t('errors.notFound');
     }
     if (error.status === 400) return t('errors.invalidData');
     return t('errors.server', { status: error.status, code: error.code });

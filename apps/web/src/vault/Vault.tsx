@@ -72,8 +72,12 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
           session={session}
           keys={keys}
           rows={rows}
-          onAdded={(row) => {
-            setRows([row, ...rows]);
+          onSaved={(row) => {
+            const exists = rows.some(({ application }) => application.id === row.application.id);
+            setRows(exists ? rows.map((r) => (r.application.id === row.application.id ? row : r)) : [row, ...rows]);
+          }}
+          onDeleted={(id) => {
+            setRows(rows.filter(({ application }) => application.id !== id));
           }}
         />
       );

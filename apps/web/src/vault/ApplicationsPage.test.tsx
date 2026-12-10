@@ -1,7 +1,7 @@
 import type { ApplicationKeys } from '@jobist/crypto';
 import { APPLICATION_CONTENT_VERSION, type ApplicationContent } from '@jobist/shared';
 import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationRow } from '../lib/applications';
 import type { Session } from '../lib/auth';
 import { renderWithI18n } from '../test-utils';
@@ -27,7 +27,7 @@ const row = (content: Omit<ApplicationContent, 'v'> | null): ApplicationRow => {
 
 const ROWS = [
   row({ company: 'Sirius Tech', position: 'Backend Node.js', status: 'applied', url: 'https://www.hellowork.com/emploi/offre/1.html', location: 'Nantes', salary: '40–45 k€', appliedAt: '2026-12-03' }),
-  row({ company: 'Atlantis Cloud', position: 'Ingénieur DevOps', status: 'interview', location: 'Remote' }),
+  row({ company: 'Atlantis Cloud', position: 'Ingénieur DevOps', status: 'interview', location: 'Remote', description: 'Pipelines CI/CD.\nÉquipe de 6.', notes: 'Entretien le 12.' }),
   row({ company: 'Océane Soft', position: 'Développeur Java', status: 'applied', location: 'Rennes' }),
   row({ company: 'Kelvin Labs', position: 'Développeur TypeScript', status: 'saved' }),
   row(null),
@@ -36,8 +36,12 @@ const ROWS = [
 const session: Session = { userId: 'u', email: 'a@example.com', dekVersion: 1, dek: new Uint8Array(32) };
 const keys = {} as ApplicationKeys;
 
-const renderPage = (scope: 'tracked' | 'saved', locale: 'en' | 'fr' = 'en') =>
-  renderWithI18n(<ApplicationsPage scope={scope} session={session} keys={keys} rows={ROWS} onAdded={vi.fn()} />, locale);
+const renderPage = (scope: 'tracked' | 'saved', locale: 'en' | 'fr' = 'en', onDeleted = vi.fn()) =>
+  renderWithI18n(<ApplicationsPage scope={scope} session={session} keys={keys} rows={ROWS} onSaved={vi.fn()} onDeleted={onDeleted} />, locale);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const companies = () => screen.queryAllByRole('row').slice(1).map((r) => within(r).queryAllByRole('cell')[0]?.textContent);
 
@@ -86,6 +90,7 @@ describe('ApplicationsPage', () => {
   it('opens the add dialog, and closes it with Escape', () => {
     renderPage('tracked');
     const add = screen.getByRole('button', { name: /Add a posting/ });
+    add.focus(); // A real click focuses the button; fireEvent.click does not.
     fireEvent.click(add);
     const dialog = screen.getByRole('dialog', { name: 'Add a posting' });
     expect(within(dialog).getByLabelText('Company')).toHaveFocus();
@@ -103,5 +108,66 @@ describe('ApplicationsPage', () => {
     expect(screen.getByText('4 candidatures suivies')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getAllByText('Postulé')).toHaveLength(2);
     expect(screen.getByText('03/12/2026')).toBeInTheDocument();
+  });
+
+  it('opens the details of an application, from the row or from its button', () => {
+    renderPage('tracked');
+    fireEvent.click(screen.getByText('Ingénieur DevOps'));
+    let dialog = screen.getByRole('dialog', { name: 'Atlantis Cloud' });
+    expect(within(dialog).getByText('Pipelines CI/CD. Équipe de 6.', { normalizer: (t) => t.replace(/\s+/g, ' ') })).toBeInTheDocument();
+    expect(within(dialog).getByText('Entretien le 12.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Interview')).toHaveAttribute('data-status', 'interview');
+    // The cross and the "Close" button both close it.
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0]!);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Details of Sirius Tech' }));
+    dialog = screen.getByRole('dialog', { name: 'Sirius Tech' });
+    expect(within(dialog).getByRole('link', { name: 'hellowork.com/emploi/offre/1.html' })).toBeInTheDocument();
+  });
+
+  it('asks before deleting, then deletes', async () => {
+    const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetch);
+    const onDeleted = vi.fn();
+    renderPage('tracked', 'en', onDeleted);
+    fireEvent.click(screen.getByRole('button', { name: 'Details of Atlantis Cloud' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByText(/cannot be undone/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await vi.waitFor(() => {
+      expect(onDeleted).toHaveBeenCalledWith(ROWS[1]!.application.id);
+    });
+    expect(fetch).toHaveBeenCalledWith(`/api/applications/${ROWS[1]!.application.id}`, expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('treats an application already deleted elsewhere as deleted', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ message: 'not_found' }), { status: 404 }))));
+    const onDeleted = vi.fn();
+    renderPage('tracked', 'en', onDeleted);
+    fireEvent.click(screen.getByRole('button', { name: 'Details of Sirius Tech' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await vi.waitFor(() => {
+      expect(onDeleted).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('edits from the details: the form is filled in, and closing it goes back to the details', () => {
+    renderPage('tracked');
+    fireEvent.click(screen.getByRole('button', { name: 'Details of Atlantis Cloud' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    const form = screen.getByRole('dialog', { name: 'Edit the application' });
+    expect(within(form).getByLabelText('Company')).toHaveValue('Atlantis Cloud');
+    expect(within(form).getByLabelText('Status')).toHaveValue('interview');
+    expect(within(form).getByLabelText('Job description')).toHaveValue('Pipelines CI/CD.\nÉquipe de 6.');
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('dialog', { name: 'Atlantis Cloud' })).toBeInTheDocument();
   });
 });

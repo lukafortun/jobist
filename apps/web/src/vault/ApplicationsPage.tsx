@@ -1,11 +1,17 @@
 import type { ApplicationKeys } from '@jobist/crypto';
-import { APPLICATION_STATUSES, type ApplicationStatus } from '@jobist/shared';
-import { useMemo, useRef, useState } from 'react';
+import { APPLICATION_STATUSES, type ApplicationContent, type ApplicationStatus } from '@jobist/shared';
+import { useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
 import type { ApplicationRow } from '../lib/applications';
 import type { Session } from '../lib/auth';
-import { AddApplicationDialog } from './AddApplicationDialog';
+import { ApplicationDetailDialog } from './ApplicationDetailDialog';
+import { ApplicationFormDialog } from './ApplicationFormDialog';
 import { shortUrl } from './format';
+
+type DecryptedRow = ApplicationRow & { content: ApplicationContent };
+
+/** What is open over the list: the add form, an application's details, or its edit form. */
+type Dialog = { kind: 'add' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string } | null;
 
 /** `tracked`: applications in progress or done; `saved`: postings bookmarked, not applied to yet. */
 type Scope = 'tracked' | 'saved';
@@ -23,19 +29,26 @@ export function ApplicationsPage({
   session,
   keys,
   rows,
-  onAdded,
+  onSaved,
+  onDeleted,
 }: {
   scope: Scope;
   session: Session;
   keys: ApplicationKeys;
   rows: ApplicationRow[];
-  onAdded: (row: ApplicationRow) => void;
+  /** A new or updated application. */
+  onSaved: (row: ApplicationRow) => void;
+  onDeleted: (id: string) => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ApplicationStatus | null>(null);
-  const [adding, setAdding] = useState(false);
-  const addButton = useRef<HTMLButtonElement>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  // The row of the open dialog, looked up in the current list so it shows the latest version.
+  const dialogRow =
+    dialog && dialog.kind !== 'add'
+      ? rows.find((row): row is DecryptedRow => row.application.id === dialog.id && row.content !== null)
+      : undefined;
 
   // Rows of this scope. Undecryptable ones (no content, so no status) are listed with the tracked applications.
   const scoped = useMemo(
@@ -86,11 +99,10 @@ export function ApplicationsPage({
             }}
           />
           <button
-            ref={addButton}
             type="button"
             className="btn"
             onClick={() => {
-              setAdding(true);
+              setDialog({ kind: 'add' });
             }}
           >
             <span aria-hidden="true">+</span> {t('applications.add')}
@@ -118,22 +130,56 @@ export function ApplicationsPage({
       {visible.length === 0 ? (
         <p className="vault-empty">{scoped.length === 0 ? t('applications.empty') : t('applications.noMatch')}</p>
       ) : (
-        <ApplicationsTable rows={visible} />
+        <ApplicationsTable
+          rows={visible}
+          onOpen={(id) => {
+            setDialog({ kind: 'detail', id });
+          }}
+        />
       )}
 
-      {adding && (
-        <AddApplicationDialog
+      {dialog?.kind === 'add' && (
+        <ApplicationFormDialog
           session={session}
           keys={keys}
           rows={rows}
           defaultStatus={scope === 'saved' ? 'saved' : 'applied'}
-          onAdded={(row) => {
-            onAdded(row);
-            setAdding(false);
+          onSaved={(row) => {
+            onSaved(row);
+            setDialog(null);
           }}
           onClose={() => {
-            setAdding(false);
-            addButton.current?.focus();
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === 'detail' && dialogRow && (
+        <ApplicationDetailDialog
+          row={dialogRow}
+          onEdit={() => {
+            setDialog({ kind: 'edit', id: dialog.id });
+          }}
+          onDeleted={(id) => {
+            onDeleted(id);
+            setDialog(null);
+          }}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === 'edit' && dialogRow && (
+        <ApplicationFormDialog
+          session={session}
+          keys={keys}
+          rows={rows}
+          editing={dialogRow}
+          onSaved={(row) => {
+            onSaved(row);
+            setDialog({ kind: 'detail', id: dialog.id });
+          }}
+          onClose={() => {
+            setDialog({ kind: 'detail', id: dialog.id });
           }}
         />
       )}
@@ -151,7 +197,7 @@ function FilterChip({ label, count, active, onClick }: { label: string; count: n
 
 const COLUMNS = ['company', 'status', 'position', 'url', 'location', 'salary', 'appliedAt'] as const;
 
-function ApplicationsTable({ rows }: { rows: ApplicationRow[] }) {
+function ApplicationsTable({ rows, onOpen }: { rows: ApplicationRow[]; onOpen: (id: string) => void }) {
   const { t, formatDate } = useI18n();
   return (
     <div className="vault-table-wrap">
@@ -163,12 +209,23 @@ function ApplicationsTable({ rows }: { rows: ApplicationRow[] }) {
                 {t(`applications.columns.${column}`)}
               </th>
             ))}
+            <th scope="col">
+              <span className="sr-only">{t('applications.detail.details')}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ application, content }) =>
             content ? (
-              <tr key={application.id}>
+              // The whole row opens the details for mouse users; the button at the end does it from the keyboard.
+              <tr
+                key={application.id}
+                className="vault-row"
+                onClick={(e) => {
+                  // A click on the posting link opens the posting, not the details.
+                  if (!(e.target instanceof Element && e.target.closest('a'))) onOpen(application.id);
+                }}
+              >
                 <td className="vault-company">{content.company}</td>
                 <td>
                   <span className="vault-pill" data-status={content.status}>
@@ -189,10 +246,25 @@ function ApplicationsTable({ rows }: { rows: ApplicationRow[] }) {
                 <td>{content.salary ?? '—'}</td>
                 {/* A calendar date (YYYY-MM-DD), read as UTC so it shows the same day in every time zone. */}
                 <td>{content.appliedAt ? formatDate(content.appliedAt, { dateStyle: 'short', timeZone: 'UTC' }) : '—'}</td>
+                <td className="vault-open-cell">
+                  <button
+                    type="button"
+                    className="vault-open"
+                    aria-label={t('applications.detail.open', { company: content.company })}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpen(application.id);
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 3.5 10.5 8 6 12.5" />
+                    </svg>
+                  </button>
+                </td>
               </tr>
             ) : (
               <tr key={application.id}>
-                <td colSpan={COLUMNS.length} className="vault-undecryptable">
+                <td colSpan={COLUMNS.length + 1} className="vault-undecryptable">
                   {t('applications.undecryptable')}
                 </td>
               </tr>

@@ -13,7 +13,7 @@ export class ApiError extends Error {
 }
 
 /** Sends a request (JSON body, if any) and returns the JSON response (or `undefined` for a 204). */
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
     credentials: 'same-origin',
@@ -31,3 +31,9 @@ export const get = <T>(path: string) => request<T>('GET', path);
 
 /** Sends a JSON `POST` and returns the JSON response (or `undefined` for a 204). */
 export const post = <T>(path: string, body: unknown) => request<T>('POST', path, body);
+
+/** Sends a JSON `PUT` and returns the JSON response. */
+export const put = <T>(path: string, body: unknown) => request<T>('PUT', path, body);
+
+/** Sends a `DELETE`. */
+export const del = (path: string) => request<undefined>('DELETE', path);
