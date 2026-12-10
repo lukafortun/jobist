@@ -78,6 +78,22 @@ export type VerifyEmailRequest = Static<typeof VerifyEmailRequest>;
 
 /** Body of `POST /auth/login`. */
 export const LoginRequest = Type.Object({ email: Email, authKey: Key });
+
+/** Body of `POST /auth/device-login`: a login for a device (browser extension), named to recognize it later. */
+export const DeviceLoginRequest = Type.Object({
+  email: Email,
+  authKey: Key,
+  deviceName: Type.String({ minLength: 1, maxLength: 100 }),
+});
+
+/**
+ * Response of `POST /auth/device-login`: as for a login, plus the device token, to send as `Authorization: Bearer`.
+ * Shown once: only its SHA-256 is stored.
+ */
+export interface DeviceLoginResponse extends LoginResponse {
+  deviceId: string;
+  deviceToken: string;
+}
 /** Response of `POST /auth/login`. The session itself is set as an httpOnly cookie. */
 export interface LoginResponse {
   userId: string;

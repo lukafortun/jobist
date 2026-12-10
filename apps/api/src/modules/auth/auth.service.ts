@@ -16,6 +16,7 @@ import { HttpError } from "../../lib/http-error";
 import type { Mail, Mailer } from "../../lib/mailer";
 import { logger } from "../../logger";
 import type {
+  DeviceLoginResponse,
   KdfParams,
   LoginResponse,
   MeResponse,
@@ -298,6 +299,34 @@ export class AuthService {
   }
 
   /**
+   * Like {@link login}, for a device (browser extension): instead of a session cookie, issues a device token, valid
+   * until it is revoked (by logging out from the device, or by a recovery). Only its SHA-256 is stored.
+   *
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_credentials` for a wrong key or an unknown email.
+   */
+  public async deviceLogin(email: string, authKey: string, deviceName: string): Promise<DeviceLoginResponse> {
+    const user = await this.findUser(email);
+    // Verified even when the email is unknown, so both cases take the same time.
+    if (!(await verifySecret(fromB64(authKey), user?.auth_hash)) || !user) {
+      throw new HttpError(401, "invalid_credentials");
+    }
+    const wrap = await this.findWrap(user.id, "password", user.dek_version);
+    const token = newToken();
+    const [device] = await this.db
+      .insert(deviceTokens)
+      .values({ user_id: user.id, name: deviceName, token_hash: hashToken(token) })
+      .returning({ id: deviceTokens.id });
+    if (!device) throw new Error("device token not inserted");
+    return {
+      deviceId: device.id,
+      deviceToken: token.toString("base64url"),
+      userId: user.id,
+      dekVersion: user.dek_version,
+      wrap,
+    };
+  }
+
+  /**
    * Checks the recovery auth key and issues a short-lived, single-use recovery token,
    * along with the recovery wrap so the client can unlock its DEK.
    *
@@ -404,6 +433,47 @@ export class AuthService {
       await this.db.update(sessions).set({ last_seen_at: sql`now()` }).where(eq(sessions.token_hash, tokenHash));
     }
     return auth;
+  }
+
+  /**
+   * Account of a device token that is not revoked. Refreshes `last_used_at` when it is older than
+   * {@link LAST_SEEN_RESOLUTION_MS}.
+   *
+   * @returns `null` if the token is malformed, unknown, or revoked.
+   */
+  public async authenticateDevice(deviceToken: string): Promise<AuthContext | null> {
+    const token = Buffer.from(deviceToken, "base64url");
+    if (token.length !== 32) return null;
+    const tokenHash = hashToken(token);
+
+    const [row] = await this.db
+      .select({
+        userId: users.id,
+        email: users.email,
+        isAdmin: users.is_admin,
+        dekVersion: users.dek_version,
+        lastUsedAt: deviceTokens.last_used_at,
+      })
+      .from(deviceTokens)
+      .innerJoin(users, eq(users.id, deviceTokens.user_id))
+      .where(and(eq(deviceTokens.token_hash, tokenHash), isNull(deviceTokens.revoked_at)));
+    if (!row) return null;
+
+    const { lastUsedAt, ...auth } = row;
+    if (!lastUsedAt || Date.now() - lastUsedAt.getTime() > LAST_SEEN_RESOLUTION_MS) {
+      await this.db.update(deviceTokens).set({ last_used_at: sql`now()` }).where(eq(deviceTokens.token_hash, tokenHash));
+    }
+    return auth;
+  }
+
+  /** Revokes a device token. Does nothing if the token is malformed, unknown or already revoked. */
+  public async revokeDevice(deviceToken: string): Promise<void> {
+    const token = Buffer.from(deviceToken, "base64url");
+    if (token.length !== 32) return;
+    await this.db
+      .update(deviceTokens)
+      .set({ revoked_at: sql`now()` })
+      .where(and(eq(deviceTokens.token_hash, hashToken(token)), isNull(deviceTokens.revoked_at)));
   }
 
   /**
