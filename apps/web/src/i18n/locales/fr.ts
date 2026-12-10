@@ -158,6 +158,7 @@ export const fr: PartialMessages<Messages> = {
     search: 'Rechercher une entreprise, un poste…',
     add: 'Ajouter une annonce',
     filters: 'Filtrer par statut',
+    statusOf: 'Statut de {company}',
     all: 'Toutes',
     loading: 'Chargement des candidatures…',
     empty: 'Rien pour l’instant. Ajoutez une première annonce pour commencer le suivi.',

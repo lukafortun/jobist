@@ -128,7 +128,7 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
           </div>
         </section>
         <div className="vault-language">
-          <LanguageSelect />
+          <LanguageSelect align="start" />
         </div>
       </aside>
       <main className="vault-main">{content()}</main>

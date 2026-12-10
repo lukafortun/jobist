@@ -2,10 +2,19 @@ import type { ApplicationKeys } from '@jobist/crypto';
 import { APPLICATION_CONTENT_VERSION, type ApplicationContent } from '@jobist/shared';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../lib/api';
+import type * as applications from '../lib/applications';
 import type { ApplicationRow } from '../lib/applications';
 import type { Session } from '../lib/auth';
 import { renderWithI18n } from '../test-utils';
 import { ApplicationsPage } from './ApplicationsPage';
+
+// Encryption needs crypto.subtle, which jsdom lacks: the update itself is tested in lib/applications.test.ts.
+const updateApplication = vi.hoisted(() => vi.fn());
+vi.mock('../lib/applications', async (importOriginal) => ({
+  ...(await importOriginal<typeof applications>()),
+  updateApplication,
+}));
 
 let next = 0;
 const row = (content: Omit<ApplicationContent, 'v'> | null): ApplicationRow => {
@@ -36,8 +45,8 @@ const ROWS = [
 const session: Session = { userId: 'u', email: 'a@example.com', dekVersion: 1, dek: new Uint8Array(32) };
 const keys = {} as ApplicationKeys;
 
-const renderPage = (scope: 'tracked' | 'saved', locale: 'en' | 'fr' = 'en', onDeleted = vi.fn()) =>
-  renderWithI18n(<ApplicationsPage scope={scope} session={session} keys={keys} rows={ROWS} onSaved={vi.fn()} onDeleted={onDeleted} />, locale);
+const renderPage = (scope: 'tracked' | 'saved', locale: 'en' | 'fr' = 'en', onDeleted = vi.fn(), onSaved = vi.fn()) =>
+  renderWithI18n(<ApplicationsPage scope={scope} session={session} keys={keys} rows={ROWS} onSaved={onSaved} onDeleted={onDeleted} />, locale);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -169,5 +178,36 @@ describe('ApplicationsPage', () => {
 
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('dialog', { name: 'Atlantis Cloud' })).toBeInTheDocument();
+  });
+
+  it('changes the status from the table, without opening the details', async () => {
+    updateApplication.mockImplementation((_session: unknown, _keys: unknown, row: ApplicationRow, content: ApplicationContent) =>
+      Promise.resolve({ application: { ...row.application, revision: 2 }, content }),
+    );
+    const onSaved = vi.fn();
+    renderPage('tracked', 'en', vi.fn(), onSaved);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Status of Atlantis Cloud Interview' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const list = screen.getByRole('listbox', { name: 'Status of Atlantis Cloud' });
+    expect(within(list).getByRole('option', { name: 'Interview' })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(within(list).getByRole('option', { name: 'Offer' }));
+    await vi.waitFor(() => {
+      expect(onSaved).toHaveBeenCalledOnce();
+    });
+    const [, , row, content] = updateApplication.mock.calls[0] as [unknown, unknown, ApplicationRow, ApplicationContent];
+    expect(row.application.id).toBe(ROWS[1]!.application.id);
+    // Only the status changes; the rest is kept.
+    expect(content).toEqual({ ...ROWS[1]!.content, status: 'offer' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows why a status change failed', async () => {
+    updateApplication.mockRejectedValue(new ApiError(409, 'revision_conflict'));
+    renderPage('tracked');
+    fireEvent.click(screen.getByRole('button', { name: 'Status of Sirius Tech Applied' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Rejected' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('changed elsewhere');
   });
 });

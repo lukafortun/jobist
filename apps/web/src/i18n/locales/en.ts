@@ -161,6 +161,7 @@ export const en = {
     search: 'Search a company, a position…',
     add: 'Add a posting',
     filters: 'Filter by status',
+    statusOf: 'Status of {company}',
     all: 'All',
     loading: 'Loading applications…',
     empty: 'Nothing here yet. Add your first posting to start tracking.',

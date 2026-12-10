@@ -139,11 +139,6 @@
   color: var(--cream);
 }
 
-.vault-sidebar .language-select-menu {
-  right: auto;
-  left: 0;
-}
-
 /* Main */
 
 .vault-main {
@@ -335,6 +330,30 @@
 .vault-row:hover .vault-open,
 .vault-open:focus-visible {
   opacity: 1;
+}
+
+.vault-status-trigger {
+  gap: 6px;
+  padding: 2px;
+  border-radius: 999px;
+}
+
+.vault-status-trigger .listbox-chevron {
+  opacity: 0.5;
+}
+
+.vault-status-trigger:hover .listbox-chevron,
+.vault-status-trigger[aria-expanded='true'] .listbox-chevron {
+  opacity: 1;
+}
+
+/* Saving: dimmed until the new status is stored. */
+.vault-status-trigger:disabled .vault-pill {
+  opacity: 0.6;
+}
+
+.vault-table-alert {
+  margin-bottom: 16px;
 }
 
 .vault-undecryptable {

@@ -2,8 +2,10 @@ import type { ApplicationKeys } from '@jobist/crypto';
 import { APPLICATION_STATUSES, type ApplicationContent, type ApplicationStatus } from '@jobist/shared';
 import { useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
-import type { ApplicationRow } from '../lib/applications';
+import { Listbox } from '../Listbox';
+import { canEdit, editedContent, updateApplication, type ApplicationRow } from '../lib/applications';
 import type { Session } from '../lib/auth';
+import { describeError } from '../lib/errors';
 import { ApplicationDetailDialog } from './ApplicationDetailDialog';
 import { ApplicationFormDialog } from './ApplicationFormDialog';
 import { shortUrl } from './format';
@@ -44,6 +46,21 @@ export function ApplicationsPage({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ApplicationStatus | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  /** Application whose status is being saved from the table, and the error of the last such change. */
+  const [savingStatus, setSavingStatus] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const changeStatus = async (row: DecryptedRow, status: ApplicationStatus) => {
+    setSavingStatus(row.application.id);
+    setStatusError(null);
+    try {
+      onSaved(await updateApplication(session, keys, row, editedContent(row.content, { ...row.content, status })));
+    } catch (e) {
+      setStatusError(describeError(t, e));
+    } finally {
+      setSavingStatus(null);
+    }
+  };
   // The row of the open dialog, looked up in the current list so it shows the latest version.
   const dialogRow =
     dialog && dialog.kind !== 'add'
@@ -127,14 +144,22 @@ export function ApplicationsPage({
         </div>
       )}
 
+      {statusError && (
+        <p role="alert" className="alert vault-table-alert">
+          {statusError}
+        </p>
+      )}
+
       {visible.length === 0 ? (
         <p className="vault-empty">{scoped.length === 0 ? t('applications.empty') : t('applications.noMatch')}</p>
       ) : (
         <ApplicationsTable
           rows={visible}
+          savingStatus={savingStatus}
           onOpen={(id) => {
             setDialog({ kind: 'detail', id });
           }}
+          onStatusChange={(row, status) => void changeStatus(row, status)}
         />
       )}
 
@@ -197,7 +222,17 @@ function FilterChip({ label, count, active, onClick }: { label: string; count: n
 
 const COLUMNS = ['company', 'status', 'position', 'url', 'location', 'salary', 'appliedAt'] as const;
 
-function ApplicationsTable({ rows, onOpen }: { rows: ApplicationRow[]; onOpen: (id: string) => void }) {
+function ApplicationsTable({
+  rows,
+  savingStatus,
+  onOpen,
+  onStatusChange,
+}: {
+  rows: ApplicationRow[];
+  savingStatus: string | null;
+  onOpen: (id: string) => void;
+  onStatusChange: (row: DecryptedRow, status: ApplicationStatus) => void;
+}) {
   const { t, formatDate } = useI18n();
   return (
     <div className="vault-table-wrap">
@@ -215,8 +250,9 @@ function ApplicationsTable({ rows, onOpen }: { rows: ApplicationRow[]; onOpen: (
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ application, content }) =>
-            content ? (
+          {rows.map((row) => {
+            const { application, content } = row;
+            return content ? (
               // The whole row opens the details for mouse users; the button at the end does it from the keyboard.
               <tr
                 key={application.id}
@@ -227,10 +263,24 @@ function ApplicationsTable({ rows, onOpen }: { rows: ApplicationRow[]; onOpen: (
                 }}
               >
                 <td className="vault-company">{content.company}</td>
-                <td>
-                  <span className="vault-pill" data-status={content.status}>
-                    {t(`applications.status.${content.status}`)}
-                  </span>
+                {/* Changing the status here saves it at once; clicks stay in the cell, they do not open the details. */}
+                <td
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <Listbox
+                    value={content.status}
+                    options={APPLICATION_STATUSES}
+                    onChange={(status) => {
+                      onStatusChange({ application, content }, status);
+                    }}
+                    label={t('applications.statusOf', { company: content.company })}
+                    renderValue={(status) => <StatusPill status={status} />}
+                    renderOption={(status) => <StatusPill status={status} />}
+                    disabled={savingStatus === application.id || !canEdit(content)}
+                    triggerClassName="vault-status-trigger"
+                  />
                 </td>
                 <td>{content.position}</td>
                 <td>
@@ -268,10 +318,19 @@ function ApplicationsTable({ rows, onOpen }: { rows: ApplicationRow[]; onOpen: (
                   {t('applications.undecryptable')}
                 </td>
               </tr>
-            ),
-          )}
+            );
+          })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function StatusPill({ status }: { status: ApplicationStatus }) {
+  const { t } = useI18n();
+  return (
+    <span className="vault-pill" data-status={status}>
+      {t(`applications.status.${status}`)}
+    </span>
   );
 }
