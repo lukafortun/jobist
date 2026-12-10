@@ -34,7 +34,8 @@
   list-style: none;
 }
 
-.vault-nav button {
+.vault-nav a {
+  display: block;
   width: 100%;
   padding: 12px 16px;
   border: 0;
@@ -52,12 +53,12 @@
     color 0.15s;
 }
 
-.vault-nav button:hover {
+.vault-nav a:hover {
   background: rgb(255 255 255 / 0.06);
   color: var(--cream);
 }
 
-.vault-nav button[aria-current='page'] {
+.vault-nav a[aria-current='page'] {
   background: var(--orange);
   color: var(--ink);
   font-weight: 600;
@@ -650,7 +651,7 @@
     overflow-x: auto;
   }
 
-  .vault-nav button {
+  .vault-nav a {
     padding: 8px 14px;
     font-size: 0.9375rem;
     white-space: nowrap;

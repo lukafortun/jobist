@@ -51,8 +51,10 @@ describe('Landing', () => {
 describe('isVaultPath', () => {
   it('sends the vault and verification links to the app, everything else to the landing page', () => {
     expect(isVaultPath('/app')).toBe(true);
+    expect(isVaultPath('/app/saved')).toBe(true);
     expect(isVaultPath('/verify')).toBe(true);
     expect(isVaultPath('/')).toBe(false);
+    expect(isVaultPath('/application')).toBe(false);
     expect(isVaultPath('/anything')).toBe(false);
   });
 });
