@@ -19,6 +19,7 @@ interface Form {
   location: string;
   salary: string;
   appliedAt: string;
+  description: string;
   notes: string;
 }
 
@@ -35,11 +36,13 @@ const toContent = (form: Form): ApplicationContent => {
   const location = optional(form.location);
   const salary = optional(form.salary);
   const appliedAt = optional(form.appliedAt);
+  const description = optional(form.description);
   const notes = optional(form.notes);
   if (url !== undefined) content.url = url;
   if (location !== undefined) content.location = location;
   if (salary !== undefined) content.salary = salary;
   if (appliedAt !== undefined) content.appliedAt = appliedAt;
+  if (description !== undefined) content.description = description;
   if (notes !== undefined) content.notes = notes;
   return content;
 };
@@ -73,6 +76,7 @@ export function AddApplicationDialog({
     location: '',
     salary: '',
     appliedAt: '',
+    description: '',
     notes: '',
   });
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +125,7 @@ export function AddApplicationDialog({
     if (event.key === 'Escape' && !busy) onClose();
   };
 
-  const field = (name: Exclude<keyof Form, 'status' | 'notes'>, props: Record<string, unknown> = {}) => (
+  const field = (name: Exclude<keyof Form, 'status' | 'description' | 'notes'>, props: Record<string, unknown> = {}) => (
     <div className="field">
       <label htmlFor={`${ids}-${name}`}>{t(`applications.form.${name}`)}</label>
       <input
@@ -174,9 +178,26 @@ export function AddApplicationDialog({
               </select>
             </div>
             {field('appliedAt', { type: 'date' })}
-            <div className="modal-wide">{field('url', { type: 'url', maxLength: 2048, placeholder: 'https://…' })}</div>
             {field('location', { maxLength: 200 })}
             {field('salary', { maxLength: 200 })}
+            <div className="modal-wide">{field('url', { type: 'url', maxLength: 2048, placeholder: 'https://…' })}</div>
+            <div className="field modal-wide">
+              <label htmlFor={`${ids}-description`}>{t('applications.form.description')}</label>
+              <textarea
+                id={`${ids}-description`}
+                className="input modal-description"
+                rows={10}
+                maxLength={30_000}
+                aria-describedby={`${ids}-description-hint`}
+                value={form.description}
+                onChange={(e) => {
+                  set('description')(e.target.value);
+                }}
+              />
+              <p id={`${ids}-description-hint`} className="field-hint">
+                {t('applications.form.descriptionHint')}
+              </p>
+            </div>
             <div className="field modal-wide">
               <label htmlFor={`${ids}-notes`}>{t('applications.form.notes')}</label>
               <textarea

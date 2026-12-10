@@ -23,5 +23,6 @@ export const describeError = (t: I18n['t'], error: unknown): string => {
   }
   if (error instanceof TypeError) return t('errors.unreachable');
   if (error instanceof Error && error.message === 'invalid_content') return t('errors.invalidContent');
+  if (error instanceof Error && error.message === 'content_too_large') return t('errors.contentTooLarge');
   return t('errors.unexpected');
 };

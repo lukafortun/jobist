@@ -421,6 +421,12 @@
   resize: vertical;
 }
 
+/* The full posting text: room to read it without scrolling a tiny box. */
+.modal .modal-description {
+  min-height: 240px;
+  line-height: 1.5;
+}
+
 .modal select.input {
   appearance: none;
   padding-right: 40px;

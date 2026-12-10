@@ -68,6 +68,11 @@ export const ApplicationContent = Type.Object({
   status: ApplicationStatus,
   /** URL of the job posting (http or https). Also used, normalized, to compute `urlIndex`. */
   url: Type.Optional(Type.String({ maxLength: 2048, pattern: "^https?://" })),
+  /**
+   * Full text of the job posting, as copied from it: postings get taken down. 30,000 characters at most; with long
+   * notes too, the whole content must still fit in {@link APPLICATION_CONTENT_MAX_BYTES}.
+   */
+  description: Type.Optional(Type.String({ maxLength: 30_000 })),
   /** City, country, "Remote"… */
   location: Type.Optional(Line),
   /** Salary, as free text ("45-50k€", "600€/day"…). */

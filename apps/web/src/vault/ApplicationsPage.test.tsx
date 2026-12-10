@@ -90,6 +90,7 @@ describe('ApplicationsPage', () => {
     const dialog = screen.getByRole('dialog', { name: 'Add a posting' });
     expect(within(dialog).getByLabelText('Company')).toHaveFocus();
     expect(within(dialog).getByLabelText('Status')).toHaveValue('applied');
+    expect(within(dialog).getByLabelText('Job description')).toHaveAttribute('maxlength', '30000');
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -23,6 +23,7 @@ const content = {
   location: 'Paris',
   salary: '50-55k€',
   appliedAt: '2026-12-09',
+  description: 'Backend developer (Node.js)\n\nWe are looking for…',
   notes: '# Notes\nCall back next week.',
 };
 
@@ -44,6 +45,7 @@ describe('ApplicationContent', () => {
     ['a non-http URL', { url: 'javascript:alert(1)' }],
     ['an invalid date', { appliedAt: '2026-13-01' }],
     ['a date with a time', { appliedAt: '2026-12-09T10:00:00Z' }],
+    ['a description over 30,000 characters', { description: 'a'.repeat(30_001) }],
   ])('rejects %s', (_, override) => {
     expect(Value.Check(ApplicationContent, { ...content, ...override })).toBe(false);
   });
