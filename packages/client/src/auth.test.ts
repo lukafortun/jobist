@@ -2,8 +2,11 @@
 // (jsdom has no crypto.subtle)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { unwrapDek, deriveAccountKeys } from '@jobist/crypto';
-import { ApiError } from './api';
+import { ApiError, createApi } from './api';
 import { formatRecoveryKey, login, parseRecoveryKey, register, unlock, WrongPasswordError, type Me } from './auth';
+
+// The web app's API: the fake server answers on /api.
+const api = createApi({ baseUrl: '/api' });
 
 const fromB64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
@@ -60,7 +63,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 /** Registers on a server without email verification: the account is created and logged in. */
 const registerCreated = async (email: string, password: string) => {
-  const result = await register(email, password);
+  const result = await register(api, email, password);
   if (result.kind !== 'created') throw new Error(`expected a created account, got ${result.kind}`);
   return result;
 };
@@ -88,7 +91,7 @@ describe('register', () => {
 
   it('does not log in when the server sends a verification email', async () => {
     server.verificationOn = true;
-    const result = await register('a@example.com', 'correct horse battery');
+    const result = await register(api, 'a@example.com', 'correct horse battery');
 
     expect(result.kind).toBe('verification-sent');
     expect(parseRecoveryKey(result.recoveryKey)).not.toBeNull();
@@ -96,21 +99,21 @@ describe('register', () => {
   });
 
   it('reports an existing account', async () => {
-    await register('a@example.com', 'correct horse battery');
-    await expect(register('a@example.com', 'other password!')).rejects.toEqual(new ApiError(409, 'account_exists'));
+    await register(api, 'a@example.com', 'correct horse battery');
+    await expect(register(api, 'a@example.com', 'other password!')).rejects.toEqual(new ApiError(409, 'account_exists'));
   });
 });
 
 describe('login', () => {
   it('unlocks the same DEK as at registration', async () => {
     const registered = await registerCreated('a@example.com', 'correct horse battery');
-    const session = await login('a@example.com', 'correct horse battery');
+    const session = await login(api, 'a@example.com', 'correct horse battery');
     expect(session.dek).toEqual(registered.session.dek);
   });
 
   it('rejects a wrong password', async () => {
-    await register('a@example.com', 'correct horse battery');
-    await expect(login('a@example.com', 'wrong password!!')).rejects.toMatchObject({ code: 'invalid_credentials' });
+    await register(api, 'a@example.com', 'correct horse battery');
+    await expect(login(api, 'a@example.com', 'wrong password!!')).rejects.toMatchObject({ code: 'invalid_credentials' });
   });
 });
 
