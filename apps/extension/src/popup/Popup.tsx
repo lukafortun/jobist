@@ -1,0 +1,33 @@
+import { useCallback, useEffect, useState } from 'react';
+import { resolveScreen, type Screen } from './screen';
+import { ConnectScreen } from './screens/ConnectScreen';
+import { LoginScreen } from './screens/LoginScreen';
+import { UnlockScreen } from './screens/UnlockScreen';
+import { VaultScreen } from './screens/VaultScreen';
+
+/** The popup: one screen per state of the vault (screen.ts), refreshed after every action. */
+export function Popup() {
+  const [screen, setScreen] = useState<Screen>({ name: 'loading' });
+
+  const refresh = useCallback(async () => {
+    setScreen(await resolveScreen());
+  }, []);
+
+  useEffect(() => {
+    void resolveScreen().then(setScreen);
+  }, []);
+
+  return (
+    <div className="popup">
+      <header className="popup-header">
+        <img src="/icon.svg" alt="" width={24} height={24} />
+        <span>Jobist</span>
+      </header>
+      {screen.name === 'loading' && <p className="muted">Loading…</p>}
+      {screen.name === 'connect' && <ConnectScreen onDone={refresh} />}
+      {screen.name === 'login' && <LoginScreen serverUrl={screen.serverUrl} onDone={refresh} />}
+      {screen.name === 'unlock' && <UnlockScreen device={screen.device} onDone={refresh} />}
+      {screen.name === 'vault' && <VaultScreen device={screen.device} onChange={refresh} />}
+    </div>
+  );
+}
