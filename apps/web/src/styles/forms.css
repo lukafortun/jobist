@@ -1,0 +1,149 @@
+/* Form fields, messages and link buttons, shared by the auth screens and the vault (on a `theme` page). */
+
+/* Fields */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--beige);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input:hover {
+  border-color: var(--brown);
+}
+
+.theme .input:focus-visible {
+  border-color: var(--orange);
+  border-radius: 12px;
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 30%, transparent);
+}
+
+.field-hint {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field .input {
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--brown);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-toggle:hover {
+  background: var(--beige-tint);
+}
+
+/* Invalid fields and their messages */
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.theme .input[aria-invalid='true']:focus-visible {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+/* Always in the page (so screen readers announce changes), takes no room while empty. */
+.field-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.field-message:empty {
+  display: none;
+}
+
+.field-message[data-tone='error'] {
+  color: var(--danger);
+}
+
+.field-message[data-tone='success'] {
+  color: var(--brown);
+}
+
+.field-message[data-tone='success']::before {
+  content: '✓';
+  color: var(--orange);
+  font-weight: 700;
+}
+
+/* Messages */
+
+.alert {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orange) 18%, var(--cream));
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* A button that looks like a link. */
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brown);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--orange);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--orange-hover);
+}
+
+.link-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

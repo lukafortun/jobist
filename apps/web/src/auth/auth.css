@@ -57,117 +57,7 @@
   opacity: 1;
 }
 
-/* Fields */
-
-.auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.auth-field label {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.auth-input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--beige);
-  border-radius: 12px;
-  background: var(--cream);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-.auth-input:hover {
-  border-color: var(--brown);
-}
-
-.auth .auth-input:focus-visible {
-  border-color: var(--orange);
-  border-radius: 12px;
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 30%, transparent);
-}
-
-.auth-hint {
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  opacity: 0.8;
-}
-
-.auth-password {
-  position: relative;
-}
-
-.auth-password .auth-input {
-  padding-right: 48px;
-}
-
-.auth-password-toggle {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--brown);
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.auth-password-toggle:hover {
-  background: var(--beige-tint);
-}
-
-/* Live checks of the sign-up form */
-
-.auth-input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
-
-.auth .auth-input[aria-invalid='true']:focus-visible {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
-}
-
-/* Always in the page (so screen readers announce changes), takes no room while empty. */
-.auth-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.auth-message:empty {
-  display: none;
-}
-
-.auth-message[data-tone='error'] {
-  color: var(--danger);
-}
-
-.auth-message[data-tone='success'] {
-  color: var(--brown);
-}
-
-.auth-message[data-tone='success']::before {
-  content: '✓';
-  color: var(--orange);
-  font-weight: 700;
-}
+/* Password checklist of the sign-up form */
 
 .auth-rules {
   font-size: 0.8125rem;
@@ -212,18 +102,6 @@
   font-weight: 500;
 }
 
-/* Messages */
-
-.auth-alert {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--orange) 18%, var(--cream));
-  color: var(--danger);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.45;
-}
-
 /* Actions */
 
 .auth-submit {
@@ -233,28 +111,6 @@
 .auth-switch {
   font-size: 0.875rem;
   text-align: center;
-}
-
-.auth-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brown);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--orange);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.auth-link:hover {
-  color: var(--orange-hover);
-}
-
-.auth-link:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* Recovery key: shown like the landing's terminal. */

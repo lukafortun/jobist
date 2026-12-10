@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Applications } from './Applications';
 import { AuthForm } from './auth/AuthForm';
 import { AuthLayout } from './auth/AuthLayout';
 import { RecoveryKey } from './auth/RecoveryKey';
 import { UnlockForm } from './auth/UnlockForm';
 import { richText, useI18n } from './i18n';
-import { LanguageSelect } from './LanguageSelect';
 import { fetchMe, logout, verifyEmail, type Me, type Session } from './lib/auth';
 import { describeError } from './lib/errors';
 import { VAULT_PATH } from './lib/routes';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
+import { Vault } from './vault/Vault';
 
 type View =
   | { name: 'loading' }
@@ -195,7 +194,7 @@ function AuthScreen({
           <div className="auth-heading">
             <h1>{t(view.failure ? 'auth.emailVerified.failed' : 'auth.emailVerified.title')}</h1>
             {view.failure ? (
-              <p role="alert" className="auth-alert">
+              <p role="alert" className="alert">
                 {describeError(t, view.failure.error)}
               </p>
             ) : (
@@ -216,34 +215,4 @@ function AuthScreen({
     case 'unlock':
       return <UnlockForm me={view.me} onUnlocked={enter} onLogOut={logOut} />;
   }
-}
-
-/** The unlocked vault. Not styled yet: the next screens to build from the Figma. */
-function Vault({ session, onLogOut }: { session: Session; onLogOut: () => void }) {
-  const { t } = useI18n();
-  return (
-    <main>
-      <h1>
-        <a href="/">{t('common.appName')}</a>
-      </h1>
-      <LanguageSelect placement="bottom" />
-      <section>
-        <h2>{t('vault.loggedIn')}</h2>
-        <p>{t('vault.account', { email: session.email, id: session.userId, version: session.dekVersion })}</p>
-        <button
-          type="button"
-          onClick={() => {
-            session.dek.fill(0);
-            clearSession();
-          }}
-        >
-          {t('vault.lock')}
-        </button>{' '}
-        <button type="button" onClick={onLogOut}>
-          {t('vault.logOut')}
-        </button>
-        <Applications session={session} />
-      </section>
-    </main>
-  );
 }
