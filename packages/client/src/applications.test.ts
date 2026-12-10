@@ -12,6 +12,10 @@ import {
   loadApplications,
   updateApplication,
 } from './applications';
+import { createApi } from './api';
+
+// The web app's API: the fake server answers on /api.
+const api = createApi({ baseUrl: '/api' });
 
 /** In-memory fake of GET, POST, PUT and DELETE /applications. */
 const fakeServer = () => {
@@ -70,30 +74,30 @@ const setup = async () => {
 describe('createApplication / loadApplications', () => {
   it('sends only the encrypted envelope, and decrypts it back', async () => {
     const { session, keys } = await setup();
-    await createApplication(session, keys, content);
+    await createApplication(api, session, keys, content);
 
     const sent = server.stored[0]!;
     expect(sent.keyVersion).toBe(1);
     expect(sent.urlIndex).not.toBeNull();
     expect(JSON.stringify(sent)).not.toContain('Acme');
 
-    const rows = await loadApplications(keys);
+    const rows = await loadApplications(api, keys);
     expect(rows).toEqual([{ application: sent, content }]);
   });
 
   it('sends no urlIndex without a URL', async () => {
     const { session, keys } = await setup();
     const { url: _, ...withoutUrl } = content;
-    await createApplication(session, keys, withoutUrl);
+    await createApplication(api, session, keys, withoutUrl);
     expect(server.stored[0]?.urlIndex).toBeNull();
   });
 
   it('returns null content for an application it cannot decrypt', async () => {
     const { session, keys } = await setup();
-    await createApplication(session, keys, content);
+    await createApplication(api, session, keys, content);
     const other = await setup();
 
-    const rows = await loadApplications(other.keys);
+    const rows = await loadApplications(api, other.keys);
     expect(rows[0]?.content).toBeNull();
   });
 });
@@ -101,8 +105,8 @@ describe('createApplication / loadApplications', () => {
 describe('findDuplicates', () => {
   it('matches the same posting despite tracking parameters, case and fragments', async () => {
     const { session, keys } = await setup();
-    const saved = await createApplication(session, keys, content);
-    const other = await createApplication(session, keys, { ...content, url: 'https://jobs.example.com/999' });
+    const saved = await createApplication(api, session, keys, content);
+    const other = await createApplication(api, session, keys, { ...content, url: 'https://jobs.example.com/999' });
     const rows = [saved, other];
 
     expect(findDuplicates(rows, 'https://JOBS.example.com/123/#apply')).toEqual([saved]);
@@ -114,20 +118,20 @@ describe('findDuplicates', () => {
 describe('updateApplication / deleteApplication', () => {
   it('sends the new version encrypted, with the revision it was read at', async () => {
     const { session, keys } = await setup();
-    const row = await createApplication(session, keys, content);
-    const updated = await updateApplication(session, keys, row, { ...content, status: 'interview', notes: 'Call on Monday' });
+    const row = await createApplication(api, session, keys, content);
+    const updated = await updateApplication(api, session, keys, row, { ...content, status: 'interview', notes: 'Call on Monday' });
 
     expect(updated.application.revision).toBe(2);
     expect(JSON.stringify(server.stored[0])).not.toContain('Monday');
-    expect(await loadApplications(keys)).toEqual([{ application: updated.application, content: updated.content }]);
+    expect(await loadApplications(api, keys)).toEqual([{ application: updated.application, content: updated.content }]);
     expect(updated.content?.notes).toBe('Call on Monday');
   });
 
   it('refuses to overwrite a newer revision', async () => {
     const { session, keys } = await setup();
-    const row = await createApplication(session, keys, content);
-    await updateApplication(session, keys, row, { ...content, status: 'interview' });
-    await expect(updateApplication(session, keys, row, { ...content, status: 'offer' })).rejects.toMatchObject({
+    const row = await createApplication(api, session, keys, content);
+    await updateApplication(api, session, keys, row, { ...content, status: 'interview' });
+    await expect(updateApplication(api, session, keys, row, { ...content, status: 'offer' })).rejects.toMatchObject({
       status: 409,
       code: 'revision_conflict',
     });
@@ -135,8 +139,8 @@ describe('updateApplication / deleteApplication', () => {
 
   it('deletes', async () => {
     const { session, keys } = await setup();
-    const row = await createApplication(session, keys, content);
-    await deleteApplication(row.application.id);
+    const row = await createApplication(api, session, keys, content);
+    await deleteApplication(api, row.application.id);
     expect(server.stored).toEqual([]);
   });
 });

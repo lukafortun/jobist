@@ -1,0 +1,16 @@
+{
+  "name": "@jobist/client",
+  "version": "0.2.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@jobist/crypto": "workspace:*",
+    "@jobist/shared": "workspace:*"
+  }
+}

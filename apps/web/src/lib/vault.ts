@@ -9,8 +9,7 @@
  * Trade-off: the DEK is readable by any script running on the page (XSS). Accepted for this app; the
  * alternative is to ask for the password after every reload.
  */
-import type { Session } from './auth';
-import { fromB64, toB64 } from './b64';
+import { fromB64, toB64, type Session } from '@jobist/client';
 
 /** The session locks itself after this much inactivity, in all tabs. */
 export const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
