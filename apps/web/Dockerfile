@@ -15,9 +15,10 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
 COPY . .
 RUN pnpm --filter @jobist/web build
 
-# Static files + reverse proxy to the API under /api/.
-FROM nginx:1.29-alpine AS runtime
+# Static files + reverse proxy to the API under /api/. The unprivileged image runs nginx as the `nginx` user (uid 101)
+# instead of root, hence port 8080: only root can listen below 1024.
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/web/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
-EXPOSE 80
+EXPOSE 8080
