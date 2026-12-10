@@ -1,6 +1,10 @@
 {{/*
-Applies the database migrations. A Helm hook: after the install (once the database exists), and before every upgrade
-(so the new API version starts on the new schema). The previous Job is deleted first, and this one once it succeeded.
+Applies the database migrations: once the database is ready, and before the API starts on a new version.
+- With Helm: a hook, after the install (once the database exists) and before every upgrade.
+- With Argo CD: a Sync hook in wave 1, so after the database and the secrets (wave 0) are healthy and before the API and
+  the web app (wave 2). Argo CD ignores the Helm hook annotations of a resource that has its own: without them, it would
+  map pre-upgrade to PreSync and run the migrations before the database exists, on the first sync.
+The previous Job is deleted first, and this one once it succeeded.
 */}}
 apiVersion: batch/v1
 kind: Job
@@ -12,6 +16,9 @@ metadata:
     helm.sh/hook: post-install,pre-upgrade
     helm.sh/hook-weight: "0"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
 spec:
   backoffLimit: 4
   template:

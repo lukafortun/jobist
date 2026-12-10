@@ -3,7 +3,9 @@
 #   helm install jobist deploy/helm/jobist -n jobist --create-namespace \
 #     --set publicUrl=https://jobist.example.com --set ingress.host=jobist.example.com
 #
-# Secrets left empty here are generated at install and kept on upgrades.
+# Secrets left empty here are generated at install and kept on upgrades, with `helm install` / `helm upgrade` only.
+# Argo CD, Flux and other GitOps tools render the chart without access to the cluster: generated secrets would change on
+# every sync (and the API would lose the database). With them, set secrets.existingSecret (e.g. a SealedSecret).
 
 image:
   # Images are <registry>/jobist-api, jobist-migrate and jobist-web.
@@ -40,8 +42,12 @@ mail:
 secrets:
   # Secret of the "prelogin" step (fake salts for unknown emails). Generated if empty. Never change it once users exist.
   preloginSecret: ""
-  # Use a Secret you manage instead of the chart's: keys PRELOGIN_SECRET, DATABASE_URL, optionally SMTP_URL, and
-  # POSTGRES_PASSWORD when the bundled database is enabled.
+  # Use a Secret you manage instead of the chart's (required with GitOps tools). Its keys:
+  #   PRELOGIN_SECRET    random, at least 32 characters (openssl rand -hex 32)
+  #   DATABASE_URL       with the bundled database: postgres://jobist:<POSTGRES_PASSWORD>@<release>-postgresql:5432/jobist
+  #                      (<release>-postgresql is "jobist-postgresql" for a release named jobist)
+  #   POSTGRES_PASSWORD  when the bundled database is enabled
+  #   SMTP_URL           optional
   existingSecret: ""
 
 api:
