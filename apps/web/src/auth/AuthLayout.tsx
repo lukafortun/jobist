@@ -14,7 +14,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <img src={logoMark} alt="" width={36} height={36} />
           {t('common.appName')}
         </a>
-        <LanguageSelect placement="bottom" />
+        <LanguageSelect />
       </header>
       <main className="auth-main">
         <div className="auth-card">{children}</div>

@@ -104,11 +104,11 @@ export function AuthForm(props: AuthFormProps) {
         <p className="auth-text">{t(`${texts}.subtitle`)}</p>
       </div>
 
-      <div className="auth-field">
+      <div className="field">
         <label htmlFor={`${ids}-email`}>{t('auth.email')}</label>
         <input
           id={`${ids}-email`}
-          className="auth-input"
+          className="input"
           type="email"
           required
           autoComplete="email"
@@ -122,13 +122,13 @@ export function AuthForm(props: AuthFormProps) {
           onBlur={touch('email')}
         />
         {isRegister && (
-          <p id={`${ids}-email-message`} className="auth-message" data-tone="error" aria-live="polite">
+          <p id={`${ids}-email-message`} className="field-message" data-tone="error" aria-live="polite">
             {showEmailIssue && t(EMAIL_MESSAGES[emailIssue])}
           </p>
         )}
       </div>
 
-      <div className="auth-field">
+      <div className="field">
         <label htmlFor={`${ids}-password`}>{t('auth.password')}</label>
         <PasswordInput
           id={`${ids}-password`}
@@ -159,7 +159,7 @@ export function AuthForm(props: AuthFormProps) {
       </div>
 
       {isRegister && (
-        <div className="auth-field">
+        <div className="field">
           <label htmlFor={`${ids}-confirm`}>{t('auth.confirmPassword')}</label>
           <PasswordInput
             id={`${ids}-confirm`}
@@ -175,7 +175,7 @@ export function AuthForm(props: AuthFormProps) {
           />
           <p
             id={`${ids}-confirm-message`}
-            className="auth-message"
+            className="field-message"
             data-tone={confirmState === 'match' ? 'success' : 'error'}
             aria-live="polite"
           >
@@ -187,7 +187,7 @@ export function AuthForm(props: AuthFormProps) {
       )}
 
       {error && (
-        <p role="alert" className="auth-alert">
+        <p role="alert" className="alert">
           {error}
         </p>
       )}
@@ -197,7 +197,7 @@ export function AuthForm(props: AuthFormProps) {
       </button>
       <p className="auth-switch">
         {t(`${texts}.prompt`)}{' '}
-        <button type="button" className="auth-link" onClick={props.onSwitch} disabled={busy}>
+        <button type="button" className="link-button" onClick={props.onSwitch} disabled={busy}>
           {t(`${texts}.switch`)}
         </button>
       </p>

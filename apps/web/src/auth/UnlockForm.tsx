@@ -32,7 +32,7 @@ export function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (
         <h1>{t('auth.unlock.title')}</h1>
         <p className="auth-text">{t('auth.unlock.text', { email: me.email })}</p>
       </div>
-      <div className="auth-field">
+      <div className="field">
         <label htmlFor={id}>{t('auth.password')}</label>
         <PasswordInput
           id={id}
@@ -46,7 +46,7 @@ export function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (
         />
       </div>
       {error && (
-        <p role="alert" className="auth-alert">
+        <p role="alert" className="alert">
           {error}
         </p>
       )}
@@ -56,7 +56,7 @@ export function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (
       </button>
       <p className="auth-switch">
         {t('auth.unlock.notYou')}{' '}
-        <button type="button" className="auth-link" onClick={onLogOut} disabled={busy}>
+        <button type="button" className="link-button" onClick={onLogOut} disabled={busy}>
           {t('vault.logOut')}
         </button>
       </p>

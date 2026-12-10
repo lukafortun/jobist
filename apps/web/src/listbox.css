@@ -1,0 +1,107 @@
+/* Dropdown menu of Listbox.tsx. Colors come from the page's palette (--brown, --beige…) when set, else these fallbacks.
+   The button's look belongs to each use (triggerClassName). */
+
+.listbox {
+  position: relative;
+  display: inline-block;
+}
+
+.listbox-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.listbox-trigger:disabled {
+  cursor: default;
+}
+
+.listbox-trigger:focus-visible,
+.listbox-menu:focus-visible {
+  outline: 2px solid var(--orange, #dc7d45);
+  outline-offset: 2px;
+}
+
+.listbox-chevron {
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+
+.listbox-trigger[aria-expanded='true'] .listbox-chevron {
+  transform: rotate(180deg);
+}
+
+.listbox-trigger:disabled .listbox-chevron {
+  visibility: hidden;
+}
+
+.listbox-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 160px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--beige, #c4b8a8);
+  border-radius: 12px;
+  background: var(--cream, #f4f0ea);
+  box-shadow: 0 12px 32px rgb(47 37 32 / 0.14);
+  color: var(--brown, #54453e);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  animation: listbox-in 0.12s ease-out;
+}
+
+.listbox-menu:focus {
+  outline: none;
+}
+
+.listbox-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.listbox-menu [role='option'][data-active] {
+  background: var(--beige-tint, #e4ddd3);
+}
+
+.listbox-menu [role='option'][aria-selected='true'] {
+  font-weight: 600;
+}
+
+.listbox-check {
+  flex-shrink: 0;
+  color: var(--orange, #dc7d45);
+  visibility: hidden;
+}
+
+[aria-selected='true'] > .listbox-check {
+  visibility: visible;
+}
+
+@keyframes listbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listbox-menu {
+    animation: none;
+  }
+  .listbox-chevron {
+    transition: none;
+  }
+}

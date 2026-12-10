@@ -1,0 +1,681 @@
+/* Vault, from the Figma "Vault" frame: brown sidebar, applications table on the cream page (styles/theme.css). */
+
+.vault {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  --surface: color-mix(in srgb, #fff 45%, var(--cream));
+}
+
+/* Sidebar */
+
+.vault-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  height: 100vh;
+  padding: 28px 20px;
+  overflow-y: auto;
+  background: var(--brown);
+  color: var(--beige);
+}
+
+.vault-sidebar .logo {
+  color: var(--cream);
+}
+
+.vault-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vault-nav a {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--beige);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.vault-nav a:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--cream);
+}
+
+.vault-nav a[aria-current='page'] {
+  background: var(--orange);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.vault-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.vault-status h2 {
+  color: var(--cream);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.vault-status-email {
+  overflow: hidden;
+  color: var(--cream);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+
+.vault-status-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vault-status-lock {
+  color: var(--orange);
+}
+
+.vault-status-lock:hover {
+  color: var(--orange-hover);
+}
+
+.vault-status-logout {
+  color: var(--beige);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vault-status-logout:hover {
+  color: var(--cream);
+}
+
+.vault-language {
+  margin-top: auto;
+}
+
+/* The picker's colors are made for a light background. */
+.vault-sidebar .language-select-trigger {
+  border-color: color-mix(in srgb, var(--beige) 40%, transparent);
+  color: var(--beige);
+}
+
+.vault-sidebar .language-select-trigger:hover,
+.vault-sidebar .language-select-trigger[aria-expanded='true'] {
+  border-color: var(--beige);
+  color: var(--cream);
+}
+
+/* Main */
+
+.vault-main {
+  min-width: 0;
+  padding: clamp(24px, 3vw, 40px) clamp(20px, 2.78vw, 40px) 64px;
+}
+
+.vault-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.vault-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px 32px;
+}
+
+.vault-title {
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.vault-subtitle {
+  margin-top: 6px;
+  font-size: 1.125rem;
+  opacity: 0.85;
+}
+
+.vault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.vault-search {
+  flex: 0 1 350px;
+  width: 350px;
+  max-width: 100%;
+  background: var(--surface);
+}
+
+/* Filters */
+
+.vault-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 32px 0 28px;
+}
+
+.vault-chip {
+  padding: 8px 18px;
+  border: 1.5px solid var(--beige);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brown);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.vault-chip:hover {
+  border-color: var(--brown);
+}
+
+.vault-chip[aria-pressed='true'] {
+  border-color: var(--brown);
+  background: var(--brown);
+  color: var(--cream);
+}
+
+.vault-chip-count {
+  font-weight: 600;
+}
+
+.vault-empty {
+  margin-top: 32px;
+  padding: 32px;
+  border: 1px dashed var(--beige);
+  border-radius: 20px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+/* Table */
+
+.vault-table-wrap {
+  margin-top: 28px;
+  overflow-x: auto;
+  border: 1px solid var(--beige-tint);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.vault-filters + .vault-table-wrap,
+.vault-filters + .vault-empty {
+  margin-top: 0;
+}
+
+.vault-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.vault-table th {
+  padding: 16px 12px;
+  background: var(--cream);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.vault-table th:first-child,
+.vault-table td:first-child {
+  padding-left: 24px;
+}
+
+.vault-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vault-sort:hover {
+  background: var(--beige-tint);
+}
+
+/* The arrows sit in the header cell's right padding: they add no width to the table. */
+.vault-sort svg {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 3px);
+  transform: translateY(-50%);
+}
+
+/* Both arrows faint when not sorted on this column; only the current direction's, in full, when sorted. */
+.vault-sort path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.35;
+}
+
+.vault-sort[data-direction] {
+  font-weight: 600;
+}
+
+.vault-sort[data-direction='ascending'] .vault-sort-up,
+.vault-sort[data-direction='descending'] .vault-sort-down {
+  stroke: var(--orange);
+  opacity: 1;
+}
+
+.vault-sort[data-direction='ascending'] .vault-sort-down,
+.vault-sort[data-direction='descending'] .vault-sort-up {
+  opacity: 0;
+}
+
+.vault-table td {
+  padding: 20px 12px;
+  border-top: 1px solid var(--beige-tint);
+  vertical-align: middle;
+  /* One line per application, like the design: the table scrolls sideways when it does not fit. */
+  white-space: nowrap;
+}
+
+.vault-company {
+  font-weight: 600;
+}
+
+.vault-url {
+  display: inline-block;
+  max-width: 160px;
+  overflow: hidden;
+  text-decoration: underline;
+  text-decoration-color: var(--beige);
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.vault-url:hover {
+  text-decoration-color: var(--orange);
+}
+
+.vault-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.vault-row:hover {
+  background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+}
+
+.vault-table .vault-open-cell {
+  width: 1%;
+  padding-right: 8px;
+  padding-left: 0;
+}
+
+.vault-open {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--brown);
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.vault-row:hover .vault-open,
+.vault-open:focus-visible {
+  opacity: 1;
+}
+
+.vault-status-trigger {
+  gap: 6px;
+  padding: 2px;
+  border-radius: 999px;
+}
+
+.vault-status-trigger .listbox-chevron {
+  opacity: 0.5;
+}
+
+.vault-status-trigger:hover .listbox-chevron,
+.vault-status-trigger[aria-expanded='true'] .listbox-chevron {
+  opacity: 1;
+}
+
+/* Saving: dimmed until the new status is stored. */
+.vault-status-trigger:disabled .vault-pill {
+  opacity: 0.6;
+}
+
+.vault-table-alert {
+  margin-bottom: 16px;
+}
+
+.vault-undecryptable {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* Status pills */
+
+.vault-pill {
+  display: inline-block;
+  padding: 4px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vault-pill[data-status='saved'] {
+  background: var(--beige-tint);
+}
+
+.vault-pill[data-status='applied'] {
+  background: color-mix(in srgb, var(--orange) 22%, var(--cream));
+}
+
+.vault-pill[data-status='interview'] {
+  background: var(--brown);
+  color: var(--cream);
+}
+
+.vault-pill[data-status='offer'],
+.vault-pill[data-status='accepted'] {
+  background: var(--orange);
+  color: var(--ink);
+}
+
+.vault-pill[data-status='rejected'],
+.vault-pill[data-status='withdrawn'] {
+  border-color: var(--beige);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* Add dialog */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(47 37 32 / 0.45);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(100%, 640px);
+  max-height: calc(100vh - 40px);
+  padding: clamp(24px, 3vw, 32px);
+  overflow-y: auto;
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 0 24px 64px rgb(47 37 32 / 0.25);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.modal-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.modal-subtitle {
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+.modal-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--beige-tint);
+  color: var(--brown);
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--beige);
+}
+
+.modal:focus {
+  outline: none;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.modal-wide {
+  grid-column: 1 / -1;
+}
+
+.modal textarea.input {
+  min-height: 110px;
+  resize: vertical;
+}
+
+/* The full posting text: room to read it without scrolling a tiny box. */
+.modal .modal-description {
+  min-height: 240px;
+  line-height: 1.5;
+}
+
+.modal select.input {
+  appearance: none;
+  padding-right: 40px;
+  /* Chevron, in --brown. */
+  background: var(--cream)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%2354453e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Details */
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  margin: 0;
+}
+
+.detail-item {
+  min-width: 0;
+}
+
+.detail-wide {
+  grid-column: 1 / -1;
+}
+
+.detail-item dt {
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.detail-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Description and notes: line breaks kept, long ones scroll inside their own box. */
+.detail-text {
+  max-height: 280px;
+  overflow-y: auto;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.detail-url {
+  text-decoration: underline;
+  text-decoration-color: var(--beige);
+  text-underline-offset: 3px;
+}
+
+.detail-url:hover {
+  text-decoration-color: var(--orange);
+}
+
+/* Delete on the left, close and edit on the right. */
+.detail-actions > :first-child {
+  margin-right: auto;
+}
+
+.detail-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--orange) 14%, var(--cream));
+}
+
+.detail-confirm p {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+/* Smaller screens: the sidebar becomes a bar on top. */
+
+@media (max-width: 900px) {
+  .vault {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vault-sidebar {
+    position: static;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 16px;
+    height: auto;
+    padding: 16px 20px;
+  }
+
+  .vault-sidebar nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .vault-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .vault-nav a {
+    padding: 8px 14px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .vault-status {
+    order: 4;
+    width: 100%;
+    margin-top: 0;
+    padding: 12px 16px;
+  }
+
+  .vault-status > p:not(.vault-status-email) {
+    display: none;
+  }
+
+  .vault-language {
+    margin: 0 0 0 auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .modal-grid,
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

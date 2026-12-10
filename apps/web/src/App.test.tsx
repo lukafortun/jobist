@@ -57,16 +57,18 @@ describe('App', () => {
     serverSession(me);
     saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
     renderWithI18n(<App />);
-    expect(await screen.findByRole('heading', { name: 'Logged in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument();
   });
 
   it('shows the applications of an unlocked session', async () => {
     serverSession(me);
     saveSession({ userId: me.userId, email: me.email, dekVersion: 1, dek: new Uint8Array(32) });
     renderWithI18n(<App />);
-    expect(await screen.findByRole('heading', { name: 'Applications (0)' })).toBeInTheDocument();
-    expect(screen.getByText('No applications yet.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Add an application' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument();
+    expect(screen.getByText('No application tracked yet')).toBeInTheDocument();
+    expect(screen.getByText(/Add your first posting/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add a posting/ })).toBeInTheDocument();
+    expect(screen.getByText(me.email)).toBeInTheDocument();
   });
 
   it('locks: back to the unlock form', async () => {

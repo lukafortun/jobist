@@ -17,11 +17,16 @@ export const describeError = (t: I18n['t'], error: unknown): string => {
         return t('errors.tooManyRequests');
       case 'invalid_verification_token':
         return t('errors.invalidVerificationToken');
+      case 'revision_conflict':
+        return t('errors.revisionConflict');
+      case 'not_found':
+        return t('errors.notFound');
     }
     if (error.status === 400) return t('errors.invalidData');
     return t('errors.server', { status: error.status, code: error.code });
   }
   if (error instanceof TypeError) return t('errors.unreachable');
   if (error instanceof Error && error.message === 'invalid_content') return t('errors.invalidContent');
+  if (error instanceof Error && error.message === 'content_too_large') return t('errors.contentTooLarge');
   return t('errors.unexpected');
 };

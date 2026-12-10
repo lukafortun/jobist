@@ -1,0 +1,105 @@
+import { deriveApplicationKeys, type ApplicationKeys } from '@jobist/crypto';
+import { useEffect, useState } from 'react';
+import { useI18n } from '../i18n';
+import { loadApplications, type ApplicationRow } from '../lib/applications';
+import type { Session } from '../lib/auth';
+import { describeError } from '../lib/errors';
+import { clearSession } from '../lib/vault';
+import { ApplicationsPage } from './ApplicationsPage';
+import { useVaultSection } from './sections';
+import { Sidebar } from './Sidebar';
+import './vault.css';
+
+/**
+ * The unlocked vault: the sidebar and the current section, which follows the address (/app/saved…). Applications are
+ * fetched and decrypted once here, and shared by the sections.
+ */
+export function Vault({ session, onLogOut }: { session: Session; onLogOut: () => void }) {
+  const { t } = useI18n();
+  const [section, navigate] = useVaultSection();
+  const [keys, setKeys] = useState<ApplicationKeys | null>(null);
+  const [rows, setRows] = useState<ApplicationRow[] | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+
+  useEffect(() => {
+    // Ignores the result if the session changed (or the vault was closed) in the meantime.
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const derived = await deriveApplicationKeys(session.dek);
+        const loaded = await loadApplications(derived);
+        if (controller.signal.aborted) return;
+        setKeys(derived);
+        setRows(loaded);
+      } catch (e) {
+        if (!controller.signal.aborted) setFailure({ error: e });
+      }
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, [session]);
+
+  // The browser tab tells which section is open.
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${t(`vault.nav.${section}`)} · ${t('common.appName')}`;
+    return () => {
+      document.title = previous;
+    };
+  }, [section, t]);
+
+  const lock = () => {
+    session.dek.fill(0);
+    clearSession();
+  };
+
+  const content = () => {
+    if (failure) {
+      return (
+        <p role="alert" className="alert">
+          {describeError(t, failure.error)}
+        </p>
+      );
+    }
+    if (!keys || !rows) {
+      return (
+        <p className="vault-loading">
+          <span className="spinner" aria-hidden="true" />
+          {t('applications.loading')}
+        </p>
+      );
+    }
+    if (section === 'applications' || section === 'saved') {
+      return (
+        <ApplicationsPage
+          key={section}
+          scope={section === 'saved' ? 'saved' : 'tracked'}
+          session={session}
+          keys={keys}
+          rows={rows}
+          onSaved={(row) => {
+            const exists = rows.some(({ application }) => application.id === row.application.id);
+            setRows(exists ? rows.map((r) => (r.application.id === row.application.id ? row : r)) : [row, ...rows]);
+          }}
+          onDeleted={(id) => {
+            setRows(rows.filter(({ application }) => application.id !== id));
+          }}
+        />
+      );
+    }
+    return (
+      <>
+        <h1 className="vault-title">{t(`vault.nav.${section}`)}</h1>
+        <p className="vault-subtitle">{t('vault.comingSoon')}</p>
+      </>
+    );
+  };
+
+  return (
+    <div className="theme vault">
+      <Sidebar section={section} onNavigate={navigate} email={session.email} onLock={lock} onLogOut={onLogOut} />
+      <main className="vault-main">{content()}</main>
+    </div>
+  );
+}

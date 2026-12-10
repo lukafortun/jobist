@@ -6,11 +6,11 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
   const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   return (
-    <div className="auth-password">
-      <input {...props} type={visible ? 'text' : 'password'} className="auth-input" />
+    <div className="password-field">
+      <input {...props} type={visible ? 'text' : 'password'} className="input" />
       <button
         type="button"
-        className="auth-password-toggle"
+        className="password-toggle"
         aria-label={t(visible ? 'auth.hidePassword' : 'auth.showPassword')}
         aria-pressed={visible}
         onClick={() => {
