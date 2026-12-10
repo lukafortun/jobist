@@ -71,8 +71,26 @@ services:
     build:
       context: ../..
       dockerfile: apps/web/Dockerfile
+    environment:
+      # Where nginx sends /api/ requests.
+      API_UPSTREAM: ${API_UPSTREAM:-http://api:3000}
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    # nginx runs without root; on top of that: a read-only filesystem (nginx only writes its pid and temporary files to
+    # /tmp), no Linux capabilities, and no way to gain privileges.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       api:
         condition: service_healthy
