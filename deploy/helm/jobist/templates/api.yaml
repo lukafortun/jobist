@@ -18,6 +18,9 @@ metadata:
   name: {{ include "jobist.fullname" . }}-api
   labels:
     {{- include "jobist.labels" . | nindent 4 }}
+  annotations:
+    # Argo CD: after the migrations (wave 1). Ignored by Helm, which runs them as a hook.
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: {{ .Values.api.replicas }}
   selector:
