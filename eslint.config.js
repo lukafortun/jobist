@@ -37,7 +37,7 @@ export default defineConfig([
 
   // Node
   {
-    files: ['apps/api/**/*.ts', '*.{js,ts}', '**/vite.config.ts', '**/vitest.config.ts'],
+    files: ['apps/api/**/*.ts', 'apps/*/scripts/**/*.ts', '*.{js,ts}', '**/vite.config.ts', '**/vitest.config.ts'],
     languageOptions: { globals: globals.node },
   },
 
