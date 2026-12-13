@@ -23,7 +23,9 @@ export interface FakeChromeState {
   requestedOrigins: string[];
   /** Origins granted so far. */
   granted: string[];
-  tab: { url?: string; title?: string } | null;
+  tab: { id?: number; url?: string; title?: string } | null;
+  /** HTML that scripting.executeScript reads from the tab; null: the page may not be read. */
+  html: string | null;
 }
 
 const emptyState = (): FakeChromeState => ({
@@ -33,6 +35,7 @@ const emptyState = (): FakeChromeState => ({
   requestedOrigins: [],
   granted: [],
   tab: null,
+  html: null,
 });
 
 let state = emptyState();
@@ -54,5 +57,9 @@ export const fakeChrome = {
     },
     contains: ({ origins }: { origins: string[] }) => Promise.resolve(origins.every((o) => state.granted.includes(o))),
   },
-  tabs: { query: () => Promise.resolve(state.tab ? [state.tab] : []) },
+  tabs: { query: () => Promise.resolve(state.tab ? [{ id: 1, ...state.tab }] : []) },
+  scripting: {
+    executeScript: () =>
+      state.html === null ? Promise.reject(new Error('Cannot access this page')) : Promise.resolve([{ result: state.html }]),
+  },
 };
