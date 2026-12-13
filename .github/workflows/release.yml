@@ -1,8 +1,10 @@
-# Publishes the Docker images to GitHub Container Registry when a version tag (v1.2.3) is pushed on a commit of main:
+# Publishes a version when its tag (v1.2.3) is pushed on a commit of main: the Docker images to GitHub Container
+# Registry, then a GitHub release with the browser extension.
 #   git tag v0.1.0 && git push origin v0.1.0
 #
 # Images: ghcr.io/<owner>/jobist-api, jobist-migrate and jobist-web, tagged 1.2.3, 1.2 and latest
 # (latest only for releases, not for pre-releases like v1.2.3-rc.1). Built for amd64 and arm64.
+# Extension: jobist-extension-<browser>-<version>.zip, for Chrome and Firefox.
 name: Release
 
 on:
@@ -19,7 +21,7 @@ concurrency:
 
 jobs:
   check:
-    name: Tag is on main
+    name: Check the tag
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -30,6 +32,14 @@ jobs:
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "::error::Tag ${GITHUB_REF_NAME} points to a commit that is not on main."
+            exit 1
+          fi
+      # The API and the extension show the version of their package.json.
+      - name: Refuse tags that do not match the version in package.json
+        run: |
+          version=$(jq -r .version apps/extension/package.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version $version of apps/extension/package.json."
             exit 1
           fi
 
@@ -84,3 +94,38 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  extension:
+    name: Release with the extension
+    needs: images # announce a version only once its images are published
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4 # version from "packageManager" in package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @jobist/extension build
+      # manifest.json must be at the root of the archive.
+      - name: Zip each build
+        run: |
+          for browser in chrome firefox; do
+            (cd "apps/extension/dist/$browser" && zip -r "$GITHUB_WORKSPACE/jobist-extension-$browser-${GITHUB_REF_NAME#v}.zip" .)
+          done
+      # Created with notes from the merged pull requests, or completed if it exists (created by hand, or a re-run).
+      - name: Publish to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" jobist-extension-*.zip --clobber
+          else
+            flags=()
+            if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$GITHUB_REF_NAME" jobist-extension-*.zip \
+              --verify-tag --generate-notes --title "$GITHUB_REF_NAME" "${flags[@]}"
+          fi
