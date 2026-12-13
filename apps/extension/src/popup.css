@@ -76,6 +76,21 @@ h1 {
   font-weight: 600;
 }
 
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-hint {
+  color: #8f4a1f;
+  font-size: 12px;
+}
+
+textarea.input {
+  resize: vertical;
+}
+
 .input {
   width: 100%;
   padding: 8px 10px;
