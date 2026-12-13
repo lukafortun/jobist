@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { addApplication } from '../../lib/vault';
+import { SaveForm } from './SaveForm';
+
+vi.mock('../../lib/vault', () => ({ addApplication: vi.fn(() => Promise.resolve()) }));
+
+describe('SaveForm', () => {
+  it('starts with what the page says, and saves it with the description', async () => {
+    const onSaved = vi.fn(() => Promise.resolve());
+    render(
+      <SaveForm
+        url="https://jobs.example.com/42"
+        posting={{ company: 'Sirius Tech', position: 'Backend developer', location: 'Lyon', description: 'Build APIs.' }}
+        again={false}
+        onSaved={onSaved}
+      />,
+    );
+    expect(screen.getByLabelText('Company')).toHaveValue('Sirius Tech');
+    expect(screen.getByLabelText('Position')).toHaveValue('Backend developer');
+    expect(screen.getByLabelText('Salary')).toHaveValue('');
+    expect(screen.getByText(/description is saved too \(11 characters\)/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Salary'), { target: { value: '50k€' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save this posting' }));
+
+    expect(await screen.findByText('Saved to your vault.')).toBeInTheDocument();
+    expect(addApplication).toHaveBeenCalledWith({
+      company: 'Sirius Tech',
+      position: 'Backend developer',
+      status: 'saved',
+      url: 'https://jobs.example.com/42',
+      location: 'Lyon',
+      salary: '50k€',
+      description: 'Build APIs.',
+    });
+    expect(onSaved).toHaveBeenCalled();
+  });
+
+  it('says what the page did not give, until it is filled, and takes a pasted description', async () => {
+    render(
+      <SaveForm
+        url="https://jobs.example.com/43"
+        posting={{ company: 'Sirius Tech', position: 'Designer' }}
+        again={false}
+        onSaved={() => Promise.resolve()}
+      />,
+    );
+    expect(screen.getByLabelText('Company')).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText('Location')).toHaveAccessibleDescription('Not found on this page.');
+    const description = screen.getByLabelText('Description');
+    expect(description).toHaveAccessibleDescription(/^Not found on this page: copy it/);
+
+    fireEvent.change(description, { target: { value: ' Draw things.\n' } });
+    expect(description).not.toHaveAccessibleDescription();
+    fireEvent.click(screen.getByRole('button', { name: 'Save this posting' }));
+
+    expect(await screen.findByText('Saved to your vault.')).toBeInTheDocument();
+    expect(addApplication).toHaveBeenLastCalledWith({
+      company: 'Sirius Tech',
+      position: 'Designer',
+      status: 'saved',
+      url: 'https://jobs.example.com/43',
+      description: 'Draw things.',
+    });
+  });
+});
