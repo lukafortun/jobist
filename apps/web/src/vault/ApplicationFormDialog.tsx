@@ -142,7 +142,7 @@ export function ApplicationFormDialog({
   );
 
   return (
-    <Modal title={t(editing ? 'applications.form.editTitle' : 'applications.form.title')} busy={busy} onClose={onClose}>
+    <Modal title={t(editing ? 'applications.form.editTitle' : 'applications.form.title')} busy={busy} level={editing ? 2 : 1} onClose={onClose}>
       <form className="modal-form" onSubmit={(e) => void submit(e)}>
         <div className="modal-grid">
           {field('company', { required: true, maxLength: 200, 'data-autofocus': true })}
