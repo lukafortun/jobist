@@ -1,8 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LOCALE_STORAGE_KEY } from './config';
-import { I18nProvider } from './I18nProvider';
-import { useI18n } from './useI18n';
+import { I18nProvider, useI18n } from './index';
 
 function Probe() {
   const { locale, setLocale, formatNumber } = useI18n();

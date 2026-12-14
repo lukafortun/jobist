@@ -129,7 +129,9 @@ apps/
   web/         React front: landing page and the vault, plus its nginx configuration
   extension/   Browser extension (early stage)
 packages/
+  client/      Client logic shared by the web app and the extension: API client, login, encrypted applications
   crypto/      Client-side cryptography: key derivation, key wrapping, encryption
+  i18n/        Translation system shared by the web app and the extension (each has its own texts)
   shared/      Schemas and types shared by the API and the clients
 deploy/        Docker Compose, Helm chart
 ```

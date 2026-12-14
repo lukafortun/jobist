@@ -1,9 +1,9 @@
 /**
- * Session authentication for Express routes.
+ * Authentication of Express routes: by the session cookie (web app), or by a device token (browser extension).
  *
  * @module
  */
-import type { CookieOptions, RequestHandler } from "express";
+import type { CookieOptions, Request, RequestHandler } from "express";
 import { HttpError } from "../../lib/http-error";
 import type { AuthContext, AuthService } from "./auth.service";
 
@@ -34,10 +34,17 @@ export const sessionToken = (cookies: Record<string, unknown> | undefined): stri
   return typeof token === "string" ? token : undefined;
 };
 
+/** The device token of an `Authorization: Bearer <token>` header, if any. */
+export const bearerToken = (req: Request): string | undefined => {
+  const match = /^Bearer\s+(\S+)$/i.exec(req.get("authorization") ?? "");
+  return match?.[1];
+};
+
 /**
- * Middleware that requires a valid session cookie, and exposes the account as `res.locals.auth`.
+ * Middleware that requires a valid device token (`Authorization: Bearer`) or session cookie, and exposes the account
+ * as `res.locals.auth`. A request with a device token is judged on it alone, even if it also carries a cookie.
  *
- * @throws {@link HttpError} 401 `unauthenticated` if the cookie is missing, malformed, unknown, or expired.
+ * @throws {@link HttpError} 401 `unauthenticated` if there is no valid device token or session.
  *
  * @example
  * ```ts
@@ -47,8 +54,14 @@ export const sessionToken = (cookies: Record<string, unknown> | undefined): stri
 export const requireAuth =
   (service: AuthService): RequestHandler =>
   async (req, res, next) => {
-    const token = sessionToken(req.cookies as Record<string, unknown> | undefined);
-    const auth = token === undefined ? null : await service.authenticate(token);
+    const device = bearerToken(req);
+    const session = sessionToken(req.cookies as Record<string, unknown> | undefined);
+    const auth =
+      device !== undefined
+        ? await service.authenticateDevice(device)
+        : session === undefined
+          ? null
+          : await service.authenticate(session);
     if (!auth) {
       next(new HttpError(401, "unauthenticated"));
       return;
