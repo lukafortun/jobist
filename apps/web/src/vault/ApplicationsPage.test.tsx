@@ -239,7 +239,9 @@ describe('ApplicationsPage', () => {
       renderPage('tracked');
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       expect(cards()).toEqual(['Sirius Tech', 'Atlantis Cloud', 'Océane Soft', 'Unable to decrypt this application.']);
-      expect(screen.getByText('Nantes · 40–45 k€ · Dec 3, 2026')).toBeInTheDocument();
+      const [sirius] = screen.getAllByRole('listitem');
+      expect(within(sirius!).getAllByRole('definition').map((fact) => fact.textContent)).toEqual(['Nantes', '40–45 k€', 'Dec 3, 2026']);
+      expect(within(sirius!).getByText('Location')).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Atlantis Cloud Ingénieur DevOps' }));
       expect(screen.getByRole('dialog', { name: 'Atlantis Cloud' })).toBeInTheDocument();

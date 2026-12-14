@@ -752,9 +752,18 @@
   background: color-mix(in srgb, var(--orange) 10%, var(--surface));
 }
 
+/* From what identifies the application to its details: the company, the position, then the facts. */
 .application-card strong {
-  font-size: 1.0625rem;
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.application-card > button > span {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .application-card .listbox {
@@ -767,9 +776,43 @@
 }
 
 .application-card-facts {
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
-  font-size: 0.875rem;
-  opacity: 0.85;
+  gap: 6px 16px;
+  margin: 6px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--beige-tint);
+  color: color-mix(in srgb, var(--brown) 82%, var(--cream));
+  font-size: 0.8125rem;
+}
+
+.application-card-facts > div {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+
+.application-card-facts dt {
+  flex: none;
+  height: 1.5em;
+  color: var(--orange);
+}
+
+.application-card-facts svg {
+  display: block;
+  height: 100%;
+}
+
+.application-card-facts dd {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.application-card-facts [data-fact='salary'] dd {
+  color: var(--brown);
+  font-weight: 600;
 }
 
 /* Small screens (also in useSmallScreen.ts): a thin header, and the sections in a bar at the bottom. */

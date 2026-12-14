@@ -1,4 +1,5 @@
 import type { ApplicationContent, ApplicationStatus } from '@jobist/shared';
+import { Banknote, CalendarDays, MapPin } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type { ApplicationRow } from '../lib/applications';
 import type { Sort } from './sort';
@@ -16,7 +17,7 @@ export function ApplicationCards({
   onOpen: (id: string) => void;
   onStatusChange: (row: ApplicationRow & { content: ApplicationContent }, status: ApplicationStatus) => void;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   return (
     <ul className="application-cards">
       {rows.map(({ application, content }) =>
@@ -39,13 +40,7 @@ export function ApplicationCards({
                 onStatusChange({ application, content }, status);
               }}
             />
-            <Facts
-              facts={[
-                content.location,
-                content.salary,
-                content.appliedAt && formatDate(content.appliedAt, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
-              ]}
-            />
+            <Facts content={content} />
           </li>
         ) : (
           <li key={application.id} className="application-card vault-undecryptable">
@@ -57,10 +52,31 @@ export function ApplicationCards({
   );
 }
 
-/** Short facts on one line, those that are known. */
-function Facts({ facts }: { facts: (string | undefined)[] }) {
-  const known = facts.filter(Boolean);
-  return known.length > 0 ? <p className="application-card-facts">{known.join(' · ')}</p> : null;
+/** The other facts, those that are known: an icon to tell them apart at a glance, its label for screen readers. */
+function Facts({ content: { location, salary, appliedAt } }: { content: ApplicationContent }) {
+  const { t, formatDate } = useI18n();
+  // A calendar date (YYYY-MM-DD), read as UTC so it shows the same day in every time zone.
+  const date = appliedAt && formatDate(appliedAt, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const facts = [
+    { name: 'location', Icon: MapPin, value: location },
+    { name: 'salary', Icon: Banknote, value: salary },
+    { name: 'appliedAt', Icon: CalendarDays, value: date },
+  ] as const;
+  const known = facts.filter(({ value }) => value);
+  if (known.length === 0) return null;
+  return (
+    <dl className="application-card-facts">
+      {known.map(({ name, Icon, value }) => (
+        <div key={name} data-fact={name}>
+          <dt>
+            <Icon size={15} />
+            <span className="sr-only">{t(`applications.columns.${name}`)}</span>
+          </dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** Orders offered without the table's headers: the useful ways round of the useful columns. */
