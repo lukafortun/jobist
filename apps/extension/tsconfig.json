@@ -17,6 +17,7 @@
   "include": [
     "src",
     "vite.config.ts",
-    "manifest.ts"
+    "manifest.ts",
+    "manifest.test.ts"
   ]
 }

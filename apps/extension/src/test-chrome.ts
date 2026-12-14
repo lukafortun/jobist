@@ -1,5 +1,5 @@
 /**
- * In-memory fake of the extension APIs the extension uses (storage, permissions, tabs), installed once as the `chrome`
+ * In-memory fake of the extension APIs the extension uses (storage, permissions, tabs…), installed once as the `chrome`
  * global by test-setup.ts (lib/ext.ts reads it when imported), and emptied before every test. Tests reach its state
  * through `fakeChromeState()` to inspect or change it.
  */
@@ -26,6 +26,8 @@ export interface FakeChromeState {
   tab: { id?: number; url?: string; title?: string } | null;
   /** HTML that scripting.executeScript reads from the tab; null: the page may not be read. */
   html: string | null;
+  /** Times action.openPopup was called. */
+  popupsOpened: number;
 }
 
 const emptyState = (): FakeChromeState => ({
@@ -36,6 +38,7 @@ const emptyState = (): FakeChromeState => ({
   granted: [],
   tab: null,
   html: null,
+  popupsOpened: 0,
 });
 
 let state = emptyState();
@@ -58,6 +61,12 @@ export const fakeChrome = {
     contains: ({ origins }: { origins: string[] }) => Promise.resolve(origins.every((o) => state.granted.includes(o))),
   },
   tabs: { query: () => Promise.resolve(state.tab ? [{ id: 1, ...state.tab }] : []) },
+  action: {
+    openPopup: () => {
+      state.popupsOpened += 1;
+      return Promise.resolve();
+    },
+  },
   scripting: {
     executeScript: () =>
       state.html === null ? Promise.reject(new Error('Cannot access this page')) : Promise.resolve([{ result: state.html }]),

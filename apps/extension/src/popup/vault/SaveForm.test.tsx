@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { addApplication } from '../../lib/vault';
 import { SaveForm } from './SaveForm';
@@ -13,6 +14,7 @@ describe('SaveForm', () => {
         url="https://jobs.example.com/42"
         posting={{ company: 'Sirius Tech', position: 'Backend developer', location: 'Lyon', description: 'Build APIs.' }}
         again={false}
+        quickSave={false}
         onSaved={onSaved}
       />,
     );
@@ -43,6 +45,7 @@ describe('SaveForm', () => {
         url="https://jobs.example.com/43"
         posting={{ company: 'Sirius Tech', position: 'Designer' }}
         again={false}
+        quickSave={false}
         onSaved={() => Promise.resolve()}
       />,
     );
@@ -62,6 +65,49 @@ describe('SaveForm', () => {
       status: 'saved',
       url: 'https://jobs.example.com/43',
       description: 'Draw things.',
+    });
+  });
+
+  describe('opened by the shortcut that saves', () => {
+    const posting = { company: 'Sirius Tech', position: 'Designer', description: 'Draw things.' };
+    const open = (props: Partial<Parameters<typeof SaveForm>[0]>) => {
+      vi.mocked(addApplication).mockClear();
+      render(
+        <StrictMode>
+          <SaveForm
+            url="https://jobs.example.com/44"
+            posting={posting}
+            again={false}
+            quickSave
+            onSaved={() => Promise.resolve()}
+            {...props}
+          />
+        </StrictMode>,
+      );
+    };
+
+    it('saves right away, once', async () => {
+      open({});
+      expect(await screen.findByText('Saved to your vault.')).toBeInTheDocument();
+      expect(addApplication).toHaveBeenCalledExactlyOnceWith({
+        ...posting,
+        status: 'saved',
+        url: 'https://jobs.example.com/44',
+      });
+    });
+
+    it('lets the user check the form when something is missing', async () => {
+      open({ posting: { company: 'Sirius Tech', position: 'Designer' } });
+      expect(screen.getByRole('status')).toHaveTextContent('Not saved yet');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(addApplication).not.toHaveBeenCalled();
+    });
+
+    it('does not save a page twice', async () => {
+      open({ again: true });
+      expect(screen.getByRole('button', { name: 'Save again' })).toBeEnabled();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(addApplication).not.toHaveBeenCalled();
     });
   });
 });

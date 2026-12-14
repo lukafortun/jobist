@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { takeQuickSave } from '../lib/quick-save';
 import { resolveScreen, type Screen } from './screen';
 import { ConnectScreen } from './screens/ConnectScreen';
 import { LoginScreen } from './screens/LoginScreen';
@@ -9,11 +10,17 @@ import { VaultScreen } from './screens/VaultScreen';
 export function Popup() {
   const [screen, setScreen] = useState<Screen>({ name: 'loading' });
 
+  // Opened by the shortcut that saves: kept until the vault is unlocked, if it has to be.
+  const [quickSave, setQuickSave] = useState(false);
+
   const refresh = useCallback(async () => {
     setScreen(await resolveScreen());
   }, []);
 
   useEffect(() => {
+    void takeQuickSave().then((asked) => {
+      if (asked) setQuickSave(true);
+    });
     void resolveScreen().then(setScreen);
   }, []);
 
@@ -27,7 +34,7 @@ export function Popup() {
       {screen.name === 'connect' && <ConnectScreen onDone={refresh} />}
       {screen.name === 'login' && <LoginScreen serverUrl={screen.serverUrl} onDone={refresh} />}
       {screen.name === 'unlock' && <UnlockScreen device={screen.device} onDone={refresh} />}
-      {screen.name === 'vault' && <VaultScreen device={screen.device} onChange={refresh} />}
+      {screen.name === 'vault' && <VaultScreen device={screen.device} quickSave={quickSave} onChange={refresh} />}
     </div>
   );
 }
