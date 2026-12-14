@@ -140,6 +140,7 @@ export const fr: PartialMessages<Messages> = {
       saved: 'Annonces sauvegardées',
       stats: 'Statistiques',
       settings: 'Paramètres',
+      short: { applications: 'Candidatures', saved: 'Sauvegardées', stats: 'Statistiques', settings: 'Paramètres' },
     },
     status: {
       title: 'Coffre déverrouillé',
@@ -148,6 +149,10 @@ export const fr: PartialMessages<Messages> = {
     lock: 'Verrouiller',
     logOut: 'Se déconnecter',
     comingSoon: 'Bientôt disponible.',
+  },
+
+  settings: {
+    account: 'Compte',
   },
 
   applications: {

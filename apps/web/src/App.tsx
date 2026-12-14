@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AuthForm } from './auth/AuthForm';
 import { AuthLayout } from './auth/AuthLayout';
@@ -187,9 +188,7 @@ function AuthScreen({
       return (
         <div className="auth-form">
           <span className={`auth-badge${view.failure ? ' auth-badge-failed' : ''}`} aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <path d={view.failure ? 'M7 7l10 10M17 7 7 17' : 'M5 12.5 10 17.5 19 7'} />
-            </svg>
+            {view.failure ? <X size={22} strokeWidth={2.4} /> : <Check size={22} strokeWidth={2.4} />}
           </span>
           <div className="auth-heading">
             <h1>{t(view.failure ? 'auth.emailVerified.failed' : 'auth.emailVerified.title')}</h1>

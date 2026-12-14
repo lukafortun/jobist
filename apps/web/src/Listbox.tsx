@@ -1,3 +1,4 @@
+import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import './listbox.css';
 
@@ -145,9 +146,7 @@ export function Listbox<T extends string>({
       >
         <span className="sr-only">{label}</span>{' '}
         {renderValue(value)}
-        <svg className="listbox-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronDown className="listbox-chevron" size={14} />
       </button>
       {open && (
         <ul
@@ -178,9 +177,7 @@ export function Listbox<T extends string>({
               }}
             >
               {renderOption(option)}
-              <svg className="listbox-check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                <path d="M3 7.5 5.75 10 11 4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Check className="listbox-check" size={16} />
             </li>
           ))}
         </ul>

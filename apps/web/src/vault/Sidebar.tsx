@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react';
 import logoMark from '../assets/logo-mark.svg';
 import { useI18n } from '../i18n';
 import { LanguageSelect } from '../LanguageSelect';
+import { SectionIcon } from './SectionIcon';
 import { SECTIONS, sectionPath, type Section } from './sections';
 
 /** A plain click; with a modifier or another button, the browser opens the link elsewhere (new tab, window…). */
@@ -11,6 +12,9 @@ const isPlainClick = (event: MouseEvent) =>
 /**
  * Sidebar of the vault: logo, the sections (real links, one address each), the vault status with lock and log out,
  * and the language.
+ *
+ * On a small screen (vault.css), the sections become a bar at the bottom, in reach of the thumb, with an icon and a
+ * short name each. Only the logo and "lock" stay on top: the rest is in the settings.
  */
 export function Sidebar({
   section,
@@ -38,6 +42,7 @@ export function Sidebar({
             <li key={name}>
               <a
                 href={sectionPath(name)}
+                aria-label={t(`vault.nav.${name}`)}
                 aria-current={section === name ? 'page' : undefined}
                 onClick={(event) => {
                   // In place, without reloading the page (which would lock the vault); other clicks open a new tab.
@@ -46,7 +51,9 @@ export function Sidebar({
                   onNavigate(name);
                 }}
               >
-                {t(`vault.nav.${name}`)}
+                <SectionIcon section={name} />
+                <span className="vault-nav-name">{t(`vault.nav.${name}`)}</span>
+                <span className="vault-nav-short">{t(`vault.nav.short.${name}`)}</span>
               </a>
             </li>
           ))}

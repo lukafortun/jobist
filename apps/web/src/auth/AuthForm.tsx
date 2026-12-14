@@ -1,3 +1,4 @@
+import { Check, Dot, X, type LucideIcon } from 'lucide-react';
 import { useId, useState, type SubmitEvent } from 'react';
 import { useI18n, type TranslationKey } from '../i18n';
 import { login, register, type RegisterResult, type Session } from '../lib/auth';
@@ -205,19 +206,14 @@ export function AuthForm(props: AuthFormProps) {
   );
 }
 
-const RULE_ICONS: Record<RuleState, string> = {
-  met: 'M3.5 8.5 6.5 11.5 12.5 4.5',
-  unmet: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
-  pending: '',
-};
+const RULE_ICONS: Record<RuleState, LucideIcon> = { met: Check, unmet: X, pending: Dot };
 
 function Rule({ state, children }: { state: RuleState; children: string }) {
   const { t } = useI18n();
+  const Icon = RULE_ICONS[state];
   return (
     <li data-state={state}>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {state === 'pending' ? <circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none" /> : <path d={RULE_ICONS[state]} />}
-      </svg>
+      <Icon size={16} strokeWidth={state === 'pending' ? 5 : 2.4} />
       {children}
       {state !== 'pending' && (
         <span className="sr-only"> ({t(state === 'met' ? 'auth.validation.met' : 'auth.validation.unmet')})</span>

@@ -143,6 +143,8 @@ export const en = {
       saved: 'Saved postings',
       stats: 'Statistics',
       settings: 'Settings',
+      // Under the icons of the small-screen bar: one short word, found in the full name.
+      short: { applications: 'Applications', saved: 'Saved', stats: 'Statistics', settings: 'Settings' },
     },
     status: {
       title: 'Vault unlocked',
@@ -151,6 +153,10 @@ export const en = {
     lock: 'Lock',
     logOut: 'Log out',
     comingSoon: 'Coming soon.',
+  },
+
+  settings: {
+    account: 'Account',
   },
 
   applications: {

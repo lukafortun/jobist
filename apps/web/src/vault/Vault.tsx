@@ -6,7 +6,8 @@ import type { Session } from '../lib/auth';
 import { describeError } from '../lib/errors';
 import { clearSession } from '../lib/vault';
 import { ApplicationsPage } from './ApplicationsPage';
-import { useVaultSection } from './sections';
+import { useVaultSection, type Section } from './sections';
+import { SettingsPage } from './SettingsPage';
 import { Sidebar } from './Sidebar';
 import './vault.css';
 
@@ -49,6 +50,12 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
     };
   }, [section, t]);
 
+  // Each section starts at its top, as a new page would; so does the current one when picked again.
+  const openSection = (next: Section) => {
+    navigate(next);
+    document.documentElement.scrollTop = 0;
+  };
+
   const lock = () => {
     session.dek.fill(0);
     clearSession();
@@ -88,6 +95,7 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
         />
       );
     }
+    if (section === 'settings') return <SettingsPage email={session.email} onLock={lock} onLogOut={onLogOut} />;
     return (
       <>
         <h1 className="vault-title">{t(`vault.nav.${section}`)}</h1>
@@ -98,7 +106,7 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
 
   return (
     <div className="theme vault">
-      <Sidebar section={section} onNavigate={navigate} email={session.email} onLock={lock} onLogOut={onLogOut} />
+      <Sidebar section={section} onNavigate={openSection} email={session.email} onLock={lock} onLogOut={onLogOut} />
       <main className="vault-main">{content()}</main>
     </div>
   );
