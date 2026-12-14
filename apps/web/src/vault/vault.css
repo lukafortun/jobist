@@ -147,7 +147,8 @@
 
 /* Shown on small screens only. */
 .vault-nav-icon,
-.vault-nav-short {
+.vault-nav-short,
+.vault-lock-icon {
   display: none;
 }
 
@@ -920,10 +921,20 @@
   }
 
   .vault-status-actions .vault-status-lock {
+    display: flex;
+    gap: 7px;
+    align-items: center;
     padding: 8px 14px;
     border: 1px solid color-mix(in srgb, var(--beige) 40%, transparent);
     border-radius: 999px;
     color: var(--cream);
+  }
+
+  .vault-lock-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+    color: var(--orange);
   }
 
   /* Room for the bar, and for the round button above it. */

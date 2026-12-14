@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import logoMark from '../assets/logo-mark.svg';
 import { useI18n } from '../i18n';
@@ -65,6 +66,7 @@ export function Sidebar({
         <p className="vault-status-email">{email}</p>
         <div className="vault-status-actions">
           <button type="button" className="vault-status-lock" onClick={onLock}>
+            <Lock className="vault-lock-icon" />
             {t('vault.lock')}
           </button>
           <button type="button" className="vault-status-logout" onClick={onLogOut}>
