@@ -9,3 +9,4 @@ export * from './api';
 export * from './applications';
 export * from './auth';
 export * from './b64';
+export * from './history';

@@ -9,6 +9,7 @@ import { ApplicationsPage } from './ApplicationsPage';
 import { useVaultSection, type Section } from './sections';
 import { SettingsPage } from './SettingsPage';
 import { Sidebar } from './Sidebar';
+import { StatsPage } from './stats/StatsPage';
 import './vault.css';
 
 /**
@@ -96,6 +97,7 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
       );
     }
     if (section === 'settings') return <SettingsPage email={session.email} onLock={lock} onLogOut={onLogOut} />;
+    if (section === 'stats') return <StatsPage rows={rows} />;
     return (
       <>
         <h1 className="vault-title">{t(`vault.nav.${section}`)}</h1>

@@ -13,6 +13,7 @@ import {
   updateApplication,
 } from './applications';
 import { createApi } from './api';
+import { today } from './history';
 
 // The web app's API: the fake server answers on /api.
 const api = createApi({ baseUrl: '/api' });
@@ -82,7 +83,8 @@ describe('createApplication / loadApplications', () => {
     expect(JSON.stringify(sent)).not.toContain('Acme');
 
     const rows = await loadApplications(api, keys);
-    expect(rows).toEqual([{ application: sent, content }]);
+    const statusHistory = [{ status: content.status, date: content.appliedAt ?? today() }];
+    expect(rows).toEqual([{ application: sent, content: { ...content, statusHistory } }]);
   });
 
   it('sends no urlIndex without a URL', async () => {
@@ -125,6 +127,7 @@ describe('updateApplication / deleteApplication', () => {
     expect(JSON.stringify(server.stored[0])).not.toContain('Monday');
     expect(await loadApplications(api, keys)).toEqual([{ application: updated.application, content: updated.content }]);
     expect(updated.content?.notes).toBe('Call on Monday');
+    expect(updated.content?.statusHistory?.map(({ status }) => status)).toEqual(['applied', 'interview']);
   });
 
   it('refuses to overwrite a newer revision', async () => {
