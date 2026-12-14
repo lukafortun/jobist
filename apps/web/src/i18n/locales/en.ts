@@ -183,6 +183,13 @@ export const en = {
     daysShort: '{count} d',
     median: { one: 'Median: {days} · {count} response', other: 'Median: {days} · {count} responses' },
     responseTimeUnknown: 'From your next responses',
+    waiting: {
+      title: { one: '{count} application without a response', other: '{count} applications without a response' },
+      subtitle: 'Sent {days} days ago or more, whatever the period above. Maybe time to follow up.',
+      sentOn: 'Sent on {date}',
+      more: { one: 'See the other one', other: 'See the {count} others' },
+      less: 'See less',
+    },
     byWeek: 'Applications per week',
     byMonth: 'Applications per month',
     lastDays: 'Last {count} days',

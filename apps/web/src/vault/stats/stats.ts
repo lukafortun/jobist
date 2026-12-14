@@ -56,6 +56,19 @@ export interface Stats {
   sources: Source[];
 }
 
+/** An application without a response for this many days may need a follow-up. */
+export const WAITING_DAYS = 14;
+
+/** An application still without a response. */
+export interface WaitingApplication {
+  id: string;
+  company: string;
+  position: string;
+  /** Day it was sent, and days since. */
+  day: number;
+  days: number;
+}
+
 /** Day of a timestamp, in the user's time zone. */
 const localDay = (timestamp: string) => dayOf(today(new Date(timestamp)));
 
@@ -126,6 +139,22 @@ const sources = (sent: Sent[]): Source[] => {
     ...(others > 0 ? [{ kind: 'others', count: others } satisfies Source] : []),
     ...(none > 0 ? [{ kind: 'none', count: none } satisfies Source] : []),
   ];
+};
+
+/**
+ * The applications sent at least WAITING_DAYS ago and still without a response, whatever the period shown. The most
+ * recent first: those still worth a follow-up, before the ones that will likely never be answered.
+ */
+export const findWaiting = (rows: ApplicationRow[], date = new Date()): WaitingApplication[] => {
+  const now = dayOf(today(date));
+  return rows
+    .flatMap(({ application, content }) => {
+      const sent = content?.status === 'applied' ? toSent(content, application.createdAt, now) : null;
+      if (!content || !sent || now - sent.day < WAITING_DAYS) return [];
+      const { company, position } = content;
+      return [{ id: application.id, company, position, day: sent.day, days: now - sent.day }];
+    })
+    .sort((a, b) => a.days - b.days);
 };
 
 /** Statistics of the applications sent during the last `period` days. Those that cannot be decrypted are left out. */

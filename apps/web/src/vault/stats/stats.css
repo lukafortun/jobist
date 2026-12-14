@@ -128,6 +128,70 @@
   opacity: 0.85;
 }
 
+/* Waiting for a response */
+
+.stats-waiting {
+  grid-column: 1 / -1;
+}
+
+.stats-waiting .stats-card-subtitle {
+  margin-bottom: 12px;
+}
+
+.stats-waiting ul {
+  gap: 0;
+  margin: 0 -12px;
+}
+
+.stats-waiting li + li {
+  border-top: 1px solid var(--beige-tint);
+}
+
+.stats-waiting li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 5.5rem;
+  gap: 2px 20px;
+  align-items: baseline;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stats-waiting li button:hover {
+  background: color-mix(in srgb, var(--orange) 10%, transparent);
+}
+
+.stats-waiting-job {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-waiting-job strong {
+  margin-right: 8px;
+  font-weight: 600;
+}
+
+.stats-waiting-date {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+.stats-waiting .stats-number {
+  font-weight: 600;
+}
+
+.stats-waiting-more {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
 /* Timeline */
 
 .stats-columns {
@@ -210,6 +274,18 @@
   pointer-events: none;
   translate: -50% 0;
   transition: opacity 0.12s;
+}
+
+/* Near the edges, aligned with the column instead: centered, it would widen the page on a phone, even hidden. */
+.stats-columns li:nth-child(-n + 3) .stats-tooltip {
+  left: 0;
+  translate: none;
+}
+
+.stats-columns li:nth-last-child(-n + 3) .stats-tooltip {
+  right: 0;
+  left: auto;
+  translate: none;
 }
 
 .stats-columns li:hover .stats-tooltip {
@@ -352,6 +428,14 @@
 @media (max-width: 560px) {
   .stats-card {
     padding: 20px;
+  }
+
+  .stats-waiting li button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .stats-waiting-job {
+    grid-column: 1 / -1;
   }
 
   .stats-tiles {

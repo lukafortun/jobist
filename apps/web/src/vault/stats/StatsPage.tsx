@@ -1,16 +1,18 @@
-import type { ApplicationRow } from '@jobist/client';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
+import type { VaultAccess } from '../OpenApplication';
 import { dateOf } from './dates';
 import { computeStats, PERIODS, type Bucket, type Period, type Source, type Stats } from './stats';
+import { Waiting } from './Waiting';
 import './stats.css';
 
 /** More columns than this: only every other one has its date written under it. */
 const MAX_DATED_COLUMNS = 9;
 
 /** Statistics of the job search, over a period. Everything is computed here, from the decrypted applications. */
-export function StatsPage({ rows }: { rows: ApplicationRow[] }) {
+export function StatsPage({ access }: { access: VaultAccess }) {
   const { t } = useI18n();
+  const { rows } = access;
   const [period, setPeriod] = useState<Period>(90);
   const stats = useMemo(() => computeStats(rows, period), [rows, period]);
   const unreadable = rows.filter(({ content }) => content === null).length;
@@ -39,10 +41,16 @@ export function StatsPage({ rows }: { rows: ApplicationRow[] }) {
       </div>
 
       {stats.sent === 0 ? (
-        <p className="vault-empty">{t(period === null ? 'stats.empty' : 'stats.emptyPeriod')}</p>
+        <>
+          <p className="vault-empty">{t(period === null ? 'stats.empty' : 'stats.emptyPeriod')}</p>
+          <div className="stats-grid">
+            <Waiting access={access} />
+          </div>
+        </>
       ) : (
         <div className="stats-grid">
           <Tiles stats={stats} />
+          <Waiting access={access} />
           <Timeline timeline={stats.timeline} period={period} />
           <Funnel stats={stats} />
           <Statuses stats={stats} />

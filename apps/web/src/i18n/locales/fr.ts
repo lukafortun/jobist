@@ -179,6 +179,13 @@ export const fr: PartialMessages<Messages> = {
     daysShort: '{count} j',
     median: { one: 'Médiane : {days} · {count} réponse', other: 'Médiane : {days} · {count} réponses' },
     responseTimeUnknown: 'À partir de vos prochaines réponses',
+    waiting: {
+      title: { one: '{count} candidature sans réponse', other: '{count} candidatures sans réponse' },
+      subtitle: 'Envoyées il y a {days} jours ou plus, quelle que soit la période choisie. C’est peut-être le moment de relancer.',
+      sentOn: 'Envoyée le {date}',
+      more: { one: 'Voir l’autre', other: 'Voir les {count} autres' },
+      less: 'Voir moins',
+    },
     byWeek: 'Candidatures par semaine',
     byMonth: 'Candidatures par mois',
     lastDays: '{count} derniers jours',

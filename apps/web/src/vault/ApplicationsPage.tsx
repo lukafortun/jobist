@@ -7,17 +7,17 @@ import { editedContent, updateApplication, type ApplicationRow } from '../lib/ap
 import type { Session } from '../lib/auth';
 import { describeError } from '../lib/errors';
 import { ApplicationCards, SortSelect } from './ApplicationCards';
-import { ApplicationDetailDialog } from './ApplicationDetailDialog';
 import { ApplicationFormDialog } from './ApplicationFormDialog';
 import { shortUrl } from './format';
+import { OpenApplication } from './OpenApplication';
 import { nextSort, SORTABLE_COLUMNS, sortRows, type Sort, type SortColumn } from './sort';
 import { StatusSelect } from './StatusSelect';
 import { useSmallScreen } from './useSmallScreen';
 
 type DecryptedRow = ApplicationRow & { content: ApplicationContent };
 
-/** What is open over the list: the add form, an application's details, or its edit form. */
-type Dialog = { kind: 'add' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string } | null;
+/** What is open over the list: the add form, or an application. */
+type Dialog = { kind: 'add' } | { kind: 'detail'; id: string } | null;
 
 /** `tracked`: applications in progress or done; `saved`: postings bookmarked, not applied to yet. */
 type Scope = 'tracked' | 'saved';
@@ -67,11 +67,6 @@ export function ApplicationsPage({
       setSavingStatus(null);
     }
   };
-  // The row of the open dialog, looked up in the current list so it shows the latest version.
-  const dialogRow =
-    dialog && dialog.kind !== 'add'
-      ? rows.find((row): row is DecryptedRow => row.application.id === dialog.id && row.content !== null)
-      : undefined;
 
   // Rows of this scope. Undecryptable ones (no content, so no status) are listed with the tracked applications.
   const scoped = useMemo(
@@ -201,33 +196,12 @@ export function ApplicationsPage({
           }}
         />
       )}
-      {dialog?.kind === 'detail' && dialogRow && (
-        <ApplicationDetailDialog
-          row={dialogRow}
-          onEdit={() => {
-            setDialog({ kind: 'edit', id: dialog.id });
-          }}
-          onDeleted={(id) => {
-            onDeleted(id);
-            setDialog(null);
-          }}
+      {dialog?.kind === 'detail' && (
+        <OpenApplication
+          id={dialog.id}
+          access={{ session, keys, rows, onSaved, onDeleted }}
           onClose={() => {
             setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === 'edit' && dialogRow && (
-        <ApplicationFormDialog
-          session={session}
-          keys={keys}
-          rows={rows}
-          editing={dialogRow}
-          onSaved={(row) => {
-            onSaved(row);
-            setDialog({ kind: 'detail', id: dialog.id });
-          }}
-          onClose={() => {
-            setDialog({ kind: 'detail', id: dialog.id });
           }}
         />
       )}
