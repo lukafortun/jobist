@@ -169,6 +169,14 @@ export const fr: PartialMessages<Messages> = {
     empty: 'Rien pour l’instant. Ajoutez une première annonce pour commencer le suivi.',
     noMatch: 'Aucune candidature ne correspond à cette recherche.',
     undecryptable: 'Impossible de déchiffrer cette candidature.',
+    sort: {
+      label: 'Trier par',
+      updated: 'Dernière modification',
+      appliedAt: 'Date de candidature',
+      company: 'Entreprise',
+      status: 'Statut',
+      salary: 'Salaire',
+    },
     columns: {
       company: 'Entreprise',
       status: 'Statut',

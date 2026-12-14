@@ -140,6 +140,11 @@
   color: var(--cream);
 }
 
+.vault-add-icon {
+  width: 20px;
+  height: 20px;
+}
+
 /* Shown on small screens only. */
 .vault-nav-icon,
 .vault-nav-short {
@@ -670,7 +675,99 @@
   margin-top: 10px;
 }
 
-/* Small screens: a thin header, and the sections in a bar at the bottom. */
+/* Cards: the applications on small screens */
+
+.application-sort {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+  font-size: 0.875rem;
+}
+
+.application-sort select {
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--brown);
+  font: inherit;
+  font-weight: 600;
+}
+
+.application-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.application-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-content: start;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid var(--beige-tint);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.application-card > button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The whole card opens the application; the status, above, stays usable on its own. */
+.application-card > button::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.application-card > button:focus-visible {
+  outline: none;
+}
+
+.application-card > button:focus-visible::after {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.application-card:has(> button:active) {
+  background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+}
+
+.application-card strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.application-card .listbox {
+  z-index: 1;
+}
+
+.application-card-facts {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+/* Small screens (also in useSmallScreen.ts): a thin header, and the sections in a bar at the bottom. */
 
 @media (max-width: 900px) {
   .vault {
@@ -781,9 +878,9 @@
     color: var(--cream);
   }
 
-  /* Room for the bar. */
+  /* Room for the bar, and for the round button above it. */
   .vault-main {
-    padding: 20px 20px calc(var(--bar-height) + 32px);
+    padding: 20px 20px calc(var(--bar-height) + 96px);
   }
 
   .vault-title {
@@ -798,11 +895,143 @@
   .vault-header {
     gap: 16px;
   }
+
+  .vault-actions,
+  .vault-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  /* "Add" floats in reach of the thumb. */
+  .vault-add {
+    position: fixed;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: calc(var(--bar-height) + 16px);
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgb(47 37 32 / 0.28);
+  }
+
+  .vault-add-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .vault-add-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* One line of filters, scrolled sideways to the edges of the screen. */
+  .vault-filters {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 16px -20px 12px;
+    padding: 2px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .vault-chip {
+    flex: none;
+    padding: 8px 14px;
+    font-size: 0.9375rem;
+  }
+
+  .application-cards:first-child,
+  .vault-header + .application-sort {
+    margin-top: 16px;
+  }
 }
 
+/* Phones: dialogs take the whole screen, with their title and buttons always in view. */
+
 @media (max-width: 560px) {
-  .modal-grid,
-  .detail-grid {
+  .modal-backdrop {
+    place-items: stretch;
+    padding: 0;
+  }
+
+  .modal {
+    gap: 20px;
+    width: 100%;
+    max-height: none;
+    height: 100dvh;
+    padding: 0 20px;
+    border-radius: 0;
+  }
+
+  .modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -20px;
+    padding: calc(16px + env(safe-area-inset-top)) 20px 12px;
+    border-bottom: 1px solid var(--beige-tint);
+    background: var(--cream);
+  }
+
+  .modal-header h2 {
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .modal-form {
+    flex: 1;
+  }
+
+  .modal > .modal-actions,
+  .modal-form > .modal-actions,
+  .modal > .detail-confirm {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: auto -20px 0;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--beige-tint);
+    background: var(--cream);
+  }
+
+  .modal > .detail-confirm {
+    border-radius: 0;
+    background: color-mix(in srgb, var(--orange) 14%, var(--cream));
+  }
+
+  .modal-form > .modal-actions .btn,
+  .detail-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* The cross, always in view, already closes. */
+  .detail-close {
+    display: none;
+  }
+
+  .modal-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-grid {
+    gap: 16px;
+  }
+
+  /* The screen scrolls, not a box inside it. */
+  .detail-text {
+    max-height: none;
   }
 }

@@ -114,7 +114,7 @@ export function ApplicationDetailDialog({
           >
             {t('applications.detail.delete')}
           </button>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary detail-close" onClick={onClose}>
             {t('applications.detail.close')}
           </button>
           <button type="button" className="btn" onClick={onEdit} disabled={!editable}>

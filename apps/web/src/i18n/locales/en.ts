@@ -173,6 +173,14 @@ export const en = {
     empty: 'Nothing here yet. Add your first posting to start tracking.',
     noMatch: 'No application matches this search.',
     undecryptable: 'Unable to decrypt this application.',
+    sort: {
+      label: 'Sort by',
+      updated: 'Last updated',
+      appliedAt: 'Application date',
+      company: 'Company',
+      status: 'Status',
+      salary: 'Salary',
+    },
     columns: {
       company: 'Company',
       status: 'Status',
