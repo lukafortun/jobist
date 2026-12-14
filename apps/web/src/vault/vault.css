@@ -761,6 +761,11 @@
   z-index: 1;
 }
 
+/* Its menu open: above the other cards' statuses, the add button and the bar. */
+.application-card .listbox:has([aria-expanded='true']) {
+  z-index: 60;
+}
+
 .application-card-facts {
   grid-column: 1 / -1;
   font-size: 0.875rem;
