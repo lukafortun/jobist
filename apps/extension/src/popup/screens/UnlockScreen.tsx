@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
+import { useI18n } from '../../i18n';
 import type { Device } from '../../lib/storage';
 import { logout, unlock } from '../../lib/vault';
 import { Alert } from '../components/Alert';
@@ -7,6 +8,7 @@ import { useAction } from '../useAction';
 
 /** The device is logged in but the vault is locked: asks for the password only. */
 export function UnlockScreen({ device, onDone }: { device: Device; onDone: () => Promise<void> }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const { busy, error, run } = useAction(onDone);
 
@@ -17,12 +19,12 @@ export function UnlockScreen({ device, onDone }: { device: Device; onDone: () =>
 
   return (
     <form className="stack" onSubmit={submit}>
-      <h1>Unlock</h1>
+      <h1>{t('unlock.title')}</h1>
       <p className="muted">
-        {device.email} on {new URL(device.serverUrl).host}
+        {t('unlock.account', { email: device.email, server: new URL(device.serverUrl).host })}
       </p>
       <Field
-        label="Password"
+        label={t('common.password')}
         type="password"
         required
         autoFocus
@@ -32,10 +34,10 @@ export function UnlockScreen({ device, onDone }: { device: Device; onDone: () =>
       />
       <Alert message={error} />
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? 'Deriving keys…' : 'Unlock'}
+        {t(busy ? 'common.derivingKeys' : 'unlock.title')}
       </button>
       <button type="button" className="link-button" disabled={busy} onClick={() => void run(logout)}>
-        Log out
+        {t('common.logOut')}
       </button>
     </form>
   );

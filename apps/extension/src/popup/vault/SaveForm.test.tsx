@@ -1,15 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { addApplication } from '../../lib/vault';
 import { SaveForm } from './SaveForm';
+import { renderWithI18n } from '../../test-utils';
 
 vi.mock('../../lib/vault', () => ({ addApplication: vi.fn(() => Promise.resolve()) }));
 
 describe('SaveForm', () => {
   it('starts with what the page says, and saves it with the description', async () => {
     const onSaved = vi.fn(() => Promise.resolve());
-    render(
+    renderWithI18n(
       <SaveForm
         url="https://jobs.example.com/42"
         posting={{ company: 'Sirius Tech', position: 'Backend developer', location: 'Lyon', description: 'Build APIs.' }}
@@ -40,7 +41,7 @@ describe('SaveForm', () => {
   });
 
   it('says what the page did not give, until it is filled, and takes a pasted description', async () => {
-    render(
+    renderWithI18n(
       <SaveForm
         url="https://jobs.example.com/43"
         posting={{ company: 'Sirius Tech', position: 'Designer' }}
@@ -72,7 +73,7 @@ describe('SaveForm', () => {
     const posting = { company: 'Sirius Tech', position: 'Designer', description: 'Draw things.' };
     const open = (props: Partial<Parameters<typeof SaveForm>[0]>) => {
       vi.mocked(addApplication).mockClear();
-      render(
+      renderWithI18n(
         <StrictMode>
           <SaveForm
             url="https://jobs.example.com/44"

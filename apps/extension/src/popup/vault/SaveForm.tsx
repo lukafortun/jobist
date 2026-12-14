@@ -1,15 +1,11 @@
 import { APPLICATION_STATUSES, type ApplicationStatus } from '@jobist/shared';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { useI18n } from '../../i18n';
 import { addApplication } from '../../lib/vault';
 import type { Posting } from '../../sites';
 import { Alert } from '../components/Alert';
 import { Field, TextArea } from '../components/Field';
-import { STATUS_LABELS } from '../statuses';
 import { useAction } from '../useAction';
-
-/** Note under a field the page did not give, until the user fills it. */
-const missing = (found: string | undefined, value: string, note = 'Not found on this page.') =>
-  !found && !value.trim() ? note : undefined;
 
 interface Props {
   url: string;
@@ -27,6 +23,7 @@ interface Props {
 
 /** Saves the current page as an application, encrypted before it is sent, with the posting's text. */
 export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
+  const { t } = useI18n();
   const [company, setCompany] = useState(posting.company ?? '');
   const [position, setPosition] = useState(posting.position ?? '');
   const [location, setLocation] = useState(posting.location ?? '');
@@ -38,6 +35,10 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
     setDone(true);
     await onSaved();
   });
+
+  /** Note under a field the page did not give, until the user fills it. */
+  const missing = (found: string | undefined, value: string, note = t('save.missing')) =>
+    !found && !value.trim() ? note : undefined;
 
   const complete = Boolean(posting.company && posting.position && posting.description);
   const form = useRef<HTMLFormElement>(null);
@@ -66,7 +67,7 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
   if (done) {
     return (
       <p role="status" className="success">
-        Saved to your vault.
+        {t('save.done')}
       </p>
     );
   }
@@ -75,15 +76,15 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
     <form ref={form} className="stack" onSubmit={submit}>
       {quickSave && !again && !complete && (
         <p role="status" className="field-hint">
-          Not saved yet: this page did not give everything. Check the fields, then save.
+          {t('save.incomplete')}
         </p>
       )}
-      <Field label="Company" required maxLength={200} value={company} onChange={setCompany} hint={missing(posting.company, company)} />
-      <Field label="Position" required maxLength={200} value={position} onChange={setPosition} hint={missing(posting.position, position)} />
-      <Field label="Location" maxLength={200} value={location} onChange={setLocation} hint={missing(posting.location, location)} />
-      <Field label="Salary" maxLength={200} value={salary} onChange={setSalary} hint={missing(posting.salary, salary)} />
+      <Field label={t('save.company')} required maxLength={200} value={company} onChange={setCompany} hint={missing(posting.company, company)} />
+      <Field label={t('save.position')} required maxLength={200} value={position} onChange={setPosition} hint={missing(posting.position, position)} />
+      <Field label={t('save.location')} maxLength={200} value={location} onChange={setLocation} hint={missing(posting.location, location)} />
+      <Field label={t('save.salary')} maxLength={200} value={salary} onChange={setSalary} hint={missing(posting.salary, salary)} />
       <label className="field">
-        Status
+        {t('save.status')}
         <select
           className="input"
           value={status}
@@ -93,26 +94,26 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
         >
           {APPLICATION_STATUSES.map((value) => (
             <option key={value} value={value}>
-              {STATUS_LABELS[value]}
+              {t(`statuses.${value}`)}
             </option>
           ))}
         </select>
       </label>
       {posting.description ? (
-        <p className="muted">The posting's description is saved too ({posting.description.length} characters).</p>
+        <p className="muted">{t('save.descriptionFound', { count: posting.description.length })}</p>
       ) : (
         <TextArea
-          label="Description"
+          label={t('save.description')}
           rows={4}
           maxLength={30_000}
           value={description}
           onChange={setDescription}
-          hint={missing(posting.description, description, 'Not found on this page: copy it from there and paste it here.')}
+          hint={missing(posting.description, description, t('save.missingDescription'))}
         />
       )}
       <Alert message={error} />
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? 'Saving…' : again ? 'Save again' : 'Save this posting'}
+        {t(busy ? 'save.busy' : again ? 'save.again' : 'save.submit')}
       </button>
     </form>
   );
