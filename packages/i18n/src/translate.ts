@@ -13,7 +13,7 @@ const interpolate = (text: string, params: MessageParams | undefined) =>
  * Returns `t(key, params)` for a locale: the message from `messages`, else from `fallback` (the default locale), else
  * the key itself so a missing message shows up on screen instead of breaking it.
  */
-export const createTranslator = (locale: string, messages: unknown, fallback: MessageTree) => {
+export const createTranslator = (locale: string, messages: unknown, fallback: MessageTree, onMissing?: (key: string) => void) => {
   const plurals = new Intl.PluralRules(locale);
   return (key: string, params?: MessageParams): string => {
     let message = lookup(messages, key);
@@ -23,7 +23,7 @@ export const createTranslator = (locale: string, messages: unknown, fallback: Me
       message = (count === 0 ? message.zero : undefined) ?? message[plurals.select(count)] ?? message.other;
     }
     if (typeof message !== 'string') {
-      if (import.meta.env.DEV) console.warn(`[i18n] missing message "${key}"`);
+      onMissing?.(key);
       return key;
     }
     return interpolate(message, params);

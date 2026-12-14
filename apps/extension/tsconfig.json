@@ -18,6 +18,7 @@
     "src",
     "vite.config.ts",
     "manifest.ts",
+    "manifest-messages.ts",
     "manifest.test.ts"
   ]
 }

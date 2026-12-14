@@ -3,6 +3,7 @@
  * Manifest V3, and only differ in a few keys.
  */
 import packageJson from './package.json' with { type: 'json' };
+import { DEFAULT_LOCALE } from './src/i18n/config';
 
 export type Browser = 'chrome' | 'firefox';
 
@@ -12,7 +13,9 @@ const version = packageJson.version.replace(/-.*$/, '');
 export const manifest = (browser: Browser) => ({
   manifest_version: 3,
   name: 'Jobist',
-  description: 'Save job postings to your Jobist vault, encrypted in your browser.',
+  // __MSG_…__: in the browser's language (manifest-messages.ts).
+  default_locale: DEFAULT_LOCALE,
+  description: '__MSG_description__',
   version,
   version_name: browser === 'chrome' ? packageJson.version : undefined,
   action: {
@@ -22,8 +25,8 @@ export const manifest = (browser: Browser) => ({
   },
   // Suggested keys: users can change them, and the browser leaves out those another extension took.
   commands: {
-    _execute_action: { suggested_key: { default: 'Alt+Shift+J' }, description: 'Open Jobist' },
-    'save-posting': { suggested_key: { default: 'Alt+Shift+S' }, description: 'Save the current job posting' },
+    _execute_action: { suggested_key: { default: 'Alt+Shift+J' }, description: '__MSG_openCommand__' },
+    'save-posting': { suggested_key: { default: 'Alt+Shift+S' }, description: '__MSG_saveCommand__' },
   },
   background: {
     ...(browser === 'firefox' ? { scripts: ['background.js'] } : { service_worker: 'background.js' }),

@@ -188,3 +188,21 @@ textarea.input {
   border-top: 1px solid var(--beige);
   font-size: 13px;
 }
+
+.language {
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 1px solid var(--beige);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--brown);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.language:hover,
+.language:focus-visible {
+  border-color: var(--brown);
+}

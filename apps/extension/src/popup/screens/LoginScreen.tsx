@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
+import { richText, useI18n } from '../../i18n';
 import { disconnect, login } from '../../lib/vault';
 import { Alert } from '../components/Alert';
 import { Field } from '../components/Field';
@@ -6,6 +7,7 @@ import { useAction } from '../useAction';
 
 /** Logs in to the chosen server, which registers this browser as a device of the account. */
 export function LoginScreen({ serverUrl, onDone }: { serverUrl: string; onDone: () => Promise<void> }) {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, run } = useAction(onDone);
@@ -17,13 +19,19 @@ export function LoginScreen({ serverUrl, onDone }: { serverUrl: string; onDone: 
 
   return (
     <form className="stack" onSubmit={submit}>
-      <h1>Log in</h1>
-      <p className="muted">
-        to <strong>{new URL(serverUrl).host}</strong>
-      </p>
-      <Field label="Email" type="email" required autoFocus autoComplete="email" value={email} onChange={setEmail} />
+      <h1>{t('common.logIn')}</h1>
+      <p className="muted">{richText(t('login.server'), { server: <strong>{new URL(serverUrl).host}</strong> })}</p>
       <Field
-        label="Password"
+        label={t('login.email')}
+        type="email"
+        required
+        autoFocus
+        autoComplete="email"
+        value={email}
+        onChange={setEmail}
+      />
+      <Field
+        label={t('common.password')}
         type="password"
         required
         autoComplete="current-password"
@@ -32,10 +40,10 @@ export function LoginScreen({ serverUrl, onDone }: { serverUrl: string; onDone: 
       />
       <Alert message={error} />
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? 'Deriving keys…' : 'Log in'}
+        {t(busy ? 'common.derivingKeys' : 'common.logIn')}
       </button>
       <button type="button" className="link-button" disabled={busy} onClick={() => void run(disconnect)}>
-        Use another server
+        {t('login.otherServer')}
       </button>
     </form>
   );
