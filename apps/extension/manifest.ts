@@ -20,6 +20,15 @@ export const manifest = (browser: Browser) => ({
     default_title: 'Jobist',
     default_icon: { '16': 'icon-16.png', '32': 'icon-32.png', '48': 'icon-48.png' },
   },
+  // Suggested keys: users can change them, and the browser leaves out those another extension took.
+  commands: {
+    _execute_action: { suggested_key: { default: 'Alt+Shift+J' }, description: 'Open Jobist' },
+    'save-posting': { suggested_key: { default: 'Alt+Shift+S' }, description: 'Save the current job posting' },
+  },
+  background: {
+    ...(browser === 'firefox' ? { scripts: ['background.js'] } : { service_worker: 'background.js' }),
+    type: 'module',
+  },
   // PNG: Chromium does not take SVG icons.
   icons: { '16': 'icon-16.png', '32': 'icon-32.png', '48': 'icon-48.png', '128': 'icon-128.png' },
   // activeTab: the current tab, only when the user opens the popup. scripting: copying that tab's HTML, so the site
@@ -31,6 +40,8 @@ export const manifest = (browser: Browser) => ({
     // Argon2 (key derivation) runs as WebAssembly.
     extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
   },
+  // 127: action.openPopup, for the shortcut that saves.
+  minimum_chrome_version: browser === 'chrome' ? '127' : undefined,
   ...(browser === 'firefox' && {
     browser_specific_settings: {
       // 128: optional_host_permissions in Manifest V3.

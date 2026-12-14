@@ -1,5 +1,5 @@
 import { APPLICATION_STATUSES, type ApplicationStatus } from '@jobist/shared';
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { addApplication } from '../../lib/vault';
 import type { Posting } from '../../sites';
 import { Alert } from '../components/Alert';
@@ -17,11 +17,16 @@ interface Props {
   posting: Posting;
   /** The page is already saved: the button says so. */
   again: boolean;
+  /**
+   * Submit the form right away, unless the page is already saved or did not give the company, the position and the
+   * description: then the user checks it first.
+   */
+  quickSave: boolean;
   onSaved: () => Promise<void>;
 }
 
 /** Saves the current page as an application, encrypted before it is sent, with the posting's text. */
-export function SaveForm({ url, posting, again, onSaved }: Props) {
+export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
   const [company, setCompany] = useState(posting.company ?? '');
   const [position, setPosition] = useState(posting.position ?? '');
   const [location, setLocation] = useState(posting.location ?? '');
@@ -33,6 +38,15 @@ export function SaveForm({ url, posting, again, onSaved }: Props) {
     setDone(true);
     await onSaved();
   });
+
+  const complete = Boolean(posting.company && posting.position && posting.description);
+  const form = useRef<HTMLFormElement>(null);
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!quickSave || !complete || again || submitted.current) return;
+    submitted.current = true;
+    form.current?.requestSubmit();
+  }, [quickSave, complete, again]);
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,7 +72,12 @@ export function SaveForm({ url, posting, again, onSaved }: Props) {
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form ref={form} className="stack" onSubmit={submit}>
+      {quickSave && !again && !complete && (
+        <p role="status" className="field-hint">
+          Not saved yet: this page did not give everything. Check the fields, then save.
+        </p>
+      )}
       <Field label="Company" required maxLength={200} value={company} onChange={setCompany} hint={missing(posting.company, company)} />
       <Field label="Position" required maxLength={200} value={position} onChange={setPosition} hint={missing(posting.position, position)} />
       <Field label="Location" maxLength={200} value={location} onChange={setLocation} hint={missing(posting.location, location)} />
