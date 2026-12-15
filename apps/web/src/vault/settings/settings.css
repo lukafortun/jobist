@@ -1,0 +1,63 @@
+/* Settings: one card per group, one row per setting. Colors come from styles/theme.css. */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 820px;
+  margin-top: 28px;
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 26px;
+  border: 1px solid var(--beige-tint);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.settings-card h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-row + .settings-row {
+  padding-top: 18px;
+  border-top: 1px solid var(--beige-tint);
+}
+
+.settings-row > :first-child {
+  flex: 1 1 300px;
+}
+
+.settings-label {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.settings-hint {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.settings-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-control .btn {
+  font-size: 0.9375rem;
+}

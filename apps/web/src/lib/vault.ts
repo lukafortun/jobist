@@ -3,16 +3,14 @@
  *
  * - stored in `sessionStorage`: survives a reload, erased when the tab is closed;
  * - shared between the open tabs of the app through a `BroadcastChannel`: a new tab asks the others;
- * - locked after {@link IDLE_TIMEOUT_MS} without activity in any tab. This also covers browsers that restore
+ * - locked after a while (the user's choice, see auto-lock.ts) without activity in any tab. This also covers browsers that restore
  *   `sessionStorage` when they restart ("continue where you left off").
  *
  * Trade-off: the DEK is readable by any script running on the page (XSS). Accepted for this app; the
  * alternative is to ask for the password after every reload.
  */
 import { fromB64, toB64, type Session } from '@jobist/client';
-
-/** The session locks itself after this much inactivity, in all tabs. */
-export const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+import { getAutoLock } from './auto-lock';
 
 const STORAGE_KEY = 'jobist.vault';
 /** How long a new tab waits for another tab to share its session. */
@@ -51,7 +49,7 @@ const write = (stored: Stored) => {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
 };
 
-const isExpired = (stored: Stored) => Date.now() - stored.lastActivity > IDLE_TIMEOUT_MS;
+const isExpired = (stored: Stored) => Date.now() - stored.lastActivity > getAutoLock() * 60_000;
 
 const toSession = ({ userId, email, dekVersion, dek }: Stored): Session => ({
   userId,
@@ -133,7 +131,7 @@ export function recordActivity() {
   channel?.postMessage({ type: 'activity', at: now } satisfies Message);
 }
 
-/** `true` if the session of this tab has been idle for longer than {@link IDLE_TIMEOUT_MS}. */
+/** `true` if the session of this tab has been idle for longer than the user's auto-lock delay. */
 export function isIdle() {
   const stored = read();
   return stored !== null && isExpired(stored);

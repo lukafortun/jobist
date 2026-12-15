@@ -153,8 +153,34 @@ export const fr: PartialMessages<Messages> = {
 
   settings: {
     account: 'Compte',
+    preferences: 'Préférences',
+    minutes: { one: '{count} minute', other: '{count} minutes' },
+    hours: { one: '{count} heure', other: '{count} heures' },
+    autoLock: {
+      label: 'Verrouillage automatique',
+      hint: 'Le coffre se verrouille tout seul après cette durée sans utilisation, dans ce navigateur.',
+    },
+    data: 'Données',
+    export: {
+      label: 'Exporter vos candidatures',
+      hint: 'Un fichier CSV, pour Excel, Google Sheets ou LibreOffice. Il n’est pas chiffré : gardez-le en lieu sûr.',
+      download: { zero: 'Rien à exporter', one: 'Télécharger ({count})', other: 'Télécharger ({count})' },
+      unreadable: {
+        one: '{count} candidature n’a pas pu être déchiffrée et ne sera pas dans le fichier.',
+        other: '{count} candidatures n’ont pas pu être déchiffrées et ne seront pas dans le fichier.',
+      },
+    },
+    delete: {
+      title: 'Supprimer le compte',
+      label: 'Supprimer votre compte et toutes vos candidatures',
+      hint: 'C’est définitif : personne ne peut les récupérer, même l’administrateur de ce serveur. Exportez-les avant si vous voulez les garder.',
+      open: 'Supprimer…',
+      confirmTitle: 'Supprimer votre compte ?',
+      confirmText: 'Le compte {email}, ses candidatures et ses extensions connectées seront supprimés définitivement. Entrez votre mot de passe pour confirmer.',
+      confirm: 'Supprimer définitivement',
+      deleting: 'Suppression…',
+    },
   },
-
   stats: {
     title: 'Statistiques',
     subtitle: 'Vue d’ensemble de votre recherche d’emploi',

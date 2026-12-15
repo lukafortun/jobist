@@ -73,7 +73,7 @@ export function App() {
     return onLock(refresh);
   }, []);
 
-  // While unlocked: record activity, and lock after IDLE_TIMEOUT_MS without any.
+  // While unlocked: record activity, and lock after the user's auto-lock delay without any.
   const unlocked = view.name === 'home';
   useEffect(() => {
     if (!unlocked) return;

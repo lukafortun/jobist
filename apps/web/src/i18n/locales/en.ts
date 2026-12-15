@@ -157,8 +157,34 @@ export const en = {
 
   settings: {
     account: 'Account',
+    preferences: 'Preferences',
+    minutes: { one: '{count} minute', other: '{count} minutes' },
+    hours: { one: '{count} hour', other: '{count} hours' },
+    autoLock: {
+      label: 'Automatic lock',
+      hint: 'The vault locks itself after this long without being used, in this browser.',
+    },
+    data: 'Data',
+    export: {
+      label: 'Export your applications',
+      hint: 'A CSV file, for Excel, Google Sheets or LibreOffice. It is not encrypted: keep it somewhere safe.',
+      download: { zero: 'Nothing to export', one: 'Download ({count})', other: 'Download ({count})' },
+      unreadable: {
+        one: '{count} application could not be decrypted and will not be in the file.',
+        other: '{count} applications could not be decrypted and will not be in the file.',
+      },
+    },
+    delete: {
+      title: 'Delete the account',
+      label: 'Delete your account and all your applications',
+      hint: 'Permanent: nobody can restore them, not even the administrator of this server. Export them first if you want to keep them.',
+      open: 'Delete…',
+      confirmTitle: 'Delete your account?',
+      confirmText: 'The account {email}, its applications and its connected extensions will be deleted for good. Enter your password to confirm.',
+      confirm: 'Delete for good',
+      deleting: 'Deleting…',
+    },
   },
-
   stats: {
     title: 'Statistics',
     subtitle: 'Your job search at a glance',

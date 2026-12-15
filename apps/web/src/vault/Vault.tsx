@@ -8,7 +8,7 @@ import { clearSession } from '../lib/vault';
 import { ApplicationsPage } from './ApplicationsPage';
 import type { VaultAccess } from './OpenApplication';
 import { useVaultSection, type Section } from './sections';
-import { SettingsPage } from './SettingsPage';
+import { SettingsPage } from './settings/SettingsPage';
 import { Sidebar } from './Sidebar';
 import { StatsPage } from './stats/StatsPage';
 import './vault.css';
@@ -64,6 +64,10 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
   };
 
   const content = () => {
+    // Before anything else: logging out or deleting the account must not depend on the applications loading.
+    if (section === 'settings') {
+      return <SettingsPage email={session.email} rows={rows} onLock={lock} onLogOut={onLogOut} />;
+    }
     if (failure) {
       return (
         <p role="alert" className="alert">

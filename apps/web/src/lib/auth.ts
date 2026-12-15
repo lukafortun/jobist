@@ -20,4 +20,5 @@ export const register = (email: string, password: string) => client.register(api
 export const verifyEmail = (token: string) => client.verifyEmail(api, token);
 export const fetchMe = (): Promise<Me> => client.fetchMe(api);
 export const login = (email: string, password: string) => client.login(api, email, password);
+export const deleteAccount = (email: string, password: string) => client.deleteAccount(api, email, password);
 export const logout = (session?: Session) => client.logout(api, session);
