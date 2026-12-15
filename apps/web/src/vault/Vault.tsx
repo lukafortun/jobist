@@ -98,7 +98,6 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
     if (section === 'applications' || section === 'saved') {
       return <ApplicationsPage key={section} scope={section === 'saved' ? 'saved' : 'tracked'} {...access} />;
     }
-    if (section === 'settings') return <SettingsPage email={session.email} onLock={lock} onLogOut={onLogOut} />;
     return <StatsPage access={access} />;
   };
 
