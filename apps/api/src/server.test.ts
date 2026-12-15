@@ -12,6 +12,6 @@ describe("GET /config", () => {
     const res = await request(app).get("/config");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ version: packageJson.version, emailVerification: false });
-    expect(packageJson.version).toBe("0.2.0-alpha.1");
+    expect(packageJson.version).toBe("0.3.0-alpha.1");
   });
 });
