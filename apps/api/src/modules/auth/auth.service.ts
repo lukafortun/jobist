@@ -486,6 +486,17 @@ export class AuthService {
     return { ...auth, wrap: await this.findWrap(auth.userId, "password", auth.dekVersion) };
   }
 
+  /**
+   * Deletes an account, permanently: its keys, sessions, devices and applications go with it (cascade).
+   *
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_credentials` if the auth key is wrong.
+   */
+  public async deleteAccount(userId: string, authKey: string): Promise<void> {
+    const [user] = await this.db.select({ auth_hash: users.auth_hash }).from(users).where(eq(users.id, userId));
+    if (!(await verifySecret(fromB64(authKey), user?.auth_hash))) throw new HttpError(401, "invalid_credentials");
+    await this.db.delete(users).where(eq(users.id, userId));
+  }
+
   /** Deletes the session of a token. Does nothing if the token is malformed or unknown. */
   public async logout(sessionToken: string): Promise<void> {
     const token = Buffer.from(sessionToken, "base64url");
