@@ -95,13 +95,7 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
       return <ApplicationsPage key={section} scope={section === 'saved' ? 'saved' : 'tracked'} {...access} />;
     }
     if (section === 'settings') return <SettingsPage email={session.email} onLock={lock} onLogOut={onLogOut} />;
-    if (section === 'stats') return <StatsPage access={access} />;
-    return (
-      <>
-        <h1 className="vault-title">{t(`vault.nav.${section}`)}</h1>
-        <p className="vault-subtitle">{t('vault.comingSoon')}</p>
-      </>
-    );
+    return <StatsPage access={access} />;
   };
 
   return (
