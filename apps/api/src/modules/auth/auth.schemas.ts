@@ -113,6 +113,12 @@ export interface MeResponse {
   wrap: PasswordWrap;
 }
 
+/**
+ * Body of `POST /auth/delete-account`. The session is not enough: the password is asked again, so that someone who
+ * finds the app open cannot delete everything.
+ */
+export const DeleteAccountRequest = Type.Object({ authKey: Key });
+
 /** Body of `POST /auth/recovery`. */
 export const RecoveryRequest = Type.Object({ email: Email, recoveryAuthKey: Key });
 /** Response of `POST /auth/recovery`. */

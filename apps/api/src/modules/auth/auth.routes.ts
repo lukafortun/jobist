@@ -8,6 +8,7 @@ import { Router, type RequestHandler } from "express";
 import { validateBody } from "../../lib/validate";
 import { bearerToken, requireAuth, SESSION_COOKIE, sessionCookieOptions, sessionToken } from "./auth.middleware";
 import {
+  DeleteAccountRequest,
   DeviceLoginRequest,
   LoginRequest,
   PreloginRequest,
@@ -41,6 +42,7 @@ export interface AuthRoutesOptions {
  * - `POST /recovery`: returns a recovery token and the recovery wrap.
  * - `POST /recovery/complete`: replaces keys and wraps, revokes every session (204).
  * - `GET /me`: account of the current session or device and its password wrap (401 without one).
+ * - `POST /delete-account`: deletes the account and everything it owns, with its password again (204).
  * - `POST /logout`: revokes the device token of the request, or deletes its session and clears the cookie (204).
  */
 export const authRoutes = ({ service, secureCookies, limit = (_req, _res, next) => { next(); } }: AuthRoutesOptions) => {
@@ -81,6 +83,11 @@ export const authRoutes = ({ service, secureCookies, limit = (_req, _res, next) 
 
   router.get("/me", requireAuth(service), async (_req, res) => {
     res.json(await service.me(res.locals.auth));
+  });
+
+  router.post("/delete-account", limit, requireAuth(service), validateBody(DeleteAccountRequest), async (req, res) => {
+    await service.deleteAccount(res.locals.auth.userId, req.body.authKey);
+    res.clearCookie(SESSION_COOKIE, cookieOptions).status(204).end();
   });
 
   router.post("/logout", async (req, res) => {

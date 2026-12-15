@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { unwrapDek, deriveAccountKeys } from '@jobist/crypto';
 import { ApiError, createApi } from './api';
-import { formatRecoveryKey, login, parseRecoveryKey, register, unlock, WrongPasswordError, type Me } from './auth';
+import { deleteAccount, formatRecoveryKey, login, parseRecoveryKey, register, unlock, WrongPasswordError, type Me } from './auth';
 
 // The web app's API: the fake server answers on /api.
 const api = createApi({ baseUrl: '/api' });
@@ -35,6 +35,12 @@ const fakeServer = () => {
         accounts.set(a.email, a);
         if (state.verificationOn) return json(202, { verificationSent: true });
         return json(201, { userId: a.userId, isAdmin: accounts.size === 1 });
+      }
+      case '/api/auth/delete-account': {
+        const owner = [...accounts.values()].find((a) => a.authKey === body.authKey);
+        if (!owner) return json(401, { message: 'invalid_credentials' });
+        accounts.delete(owner.email);
+        return new Response(null, { status: 204 });
       }
       case '/api/auth/login':
         if (!account || account.authKey !== body.authKey) return json(401, { message: 'invalid_credentials' });
@@ -145,5 +151,17 @@ describe('recovery key format', () => {
     expect(text).toMatch(/^([0-9a-f]{4}-){15}[0-9a-f]{4}$/);
     expect(parseRecoveryKey(text.toUpperCase().replaceAll('-', ' '))).toEqual(key);
     expect(parseRecoveryKey('abcd')).toBeNull();
+  });
+});
+
+describe('deleteAccount', () => {
+  it('needs the password again, and never sends it', async () => {
+    await register(api, 'ada@example.com', 'correct horse');
+    await expect(deleteAccount(api, 'ada@example.com', 'wrong')).rejects.toBeInstanceOf(WrongPasswordError);
+    expect(server.accounts.size).toBe(1);
+
+    await deleteAccount(api, 'ada@example.com', 'correct horse');
+    expect(server.accounts.size).toBe(0);
+    expect(JSON.stringify(server.fetch.mock.calls)).not.toContain('correct horse');
   });
 });

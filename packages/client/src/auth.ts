@@ -8,7 +8,7 @@
  * - The DEK is generated here, and sent to the server only wrapped by both KEKs.
  */
 import { deriveAccountKeys, deriveMasterKey, generateDek, unwrapDek, wrapDek, type KdfParams } from '@jobist/crypto';
-import type { Api } from './api';
+import { ApiError, type Api } from './api';
 import { fromB64, toB64 } from './b64';
 
 /** Unlocked account. Kept across page reloads by `vault.ts`, as long as the browser is open. */
@@ -49,7 +49,7 @@ export interface Me {
   wrap: PasswordWrap;
 }
 
-/** Thrown by {@link unlock} when the password does not decrypt the DEK. */
+/** Thrown by {@link unlock} and {@link deleteAccount} when the password is wrong. */
 export class WrongPasswordError extends Error {
   constructor() {
     super('wrong_password');
@@ -184,6 +184,22 @@ export async function deviceLogin(
     session: { userId: res.userId, email, dekVersion: res.dekVersion, dek },
     device: { deviceId: res.deviceId, deviceToken: res.deviceToken },
   };
+}
+
+/**
+ * Deletes the account and everything it owns on the server, permanently. Asks for the password again: the server
+ * checks the key derived from it, not only the session.
+ *
+ * @throws {@link WrongPasswordError} if the password is wrong.
+ */
+export async function deleteAccount(api: Api, email: string, password: string): Promise<void> {
+  const { kdfSalt, kdfParams } = await api.post<PreloginResponse>('/auth/prelogin', { email });
+  const { authKey } = await deriveFromPassword(password, fromB64(kdfSalt), kdfParams);
+  try {
+    await api.post<undefined>('/auth/delete-account', { authKey: toB64(authKey) });
+  } catch (e) {
+    throw e instanceof ApiError && e.code === 'invalid_credentials' ? new WrongPasswordError() : e;
+  }
 }
 
 /**
