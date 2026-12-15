@@ -1,15 +1,18 @@
+import { ChevronRight, Plus } from 'lucide-react';
 import type { ApplicationKeys } from '@jobist/crypto';
 import { APPLICATION_STATUSES, type ApplicationContent, type ApplicationStatus } from '@jobist/shared';
 import { useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
-import { Listbox } from '../Listbox';
-import { canEdit, editedContent, updateApplication, type ApplicationRow } from '../lib/applications';
+import { editedContent, updateApplication, type ApplicationRow } from '../lib/applications';
 import type { Session } from '../lib/auth';
 import { describeError } from '../lib/errors';
+import { ApplicationCards, SortSelect } from './ApplicationCards';
 import { ApplicationDetailDialog } from './ApplicationDetailDialog';
 import { ApplicationFormDialog } from './ApplicationFormDialog';
 import { shortUrl } from './format';
 import { nextSort, SORTABLE_COLUMNS, sortRows, type Sort, type SortColumn } from './sort';
+import { StatusSelect } from './StatusSelect';
+import { useSmallScreen } from './useSmallScreen';
 
 type DecryptedRow = ApplicationRow & { content: ApplicationContent };
 
@@ -44,6 +47,7 @@ export function ApplicationsPage({
   onDeleted: (id: string) => void;
 }) {
   const { t, locale } = useI18n();
+  const small = useSmallScreen();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort | null>(null);
   const [filter, setFilter] = useState<ApplicationStatus | null>(null);
@@ -120,12 +124,12 @@ export function ApplicationsPage({
           />
           <button
             type="button"
-            className="btn"
+            className="btn vault-add"
             onClick={() => {
               setDialog({ kind: 'add' });
             }}
           >
-            <span aria-hidden="true">+</span> {t('applications.add')}
+            <Plus className="vault-add-icon" /> <span className="vault-add-label">{t('applications.add')}</span>
           </button>
         </div>
       </header>
@@ -155,6 +159,18 @@ export function ApplicationsPage({
 
       {visible.length === 0 ? (
         <p className="vault-empty">{scoped.length === 0 ? t('applications.empty') : t('applications.noMatch')}</p>
+      ) : small ? (
+        <>
+          <SortSelect sort={sort} onSort={setSort} />
+          <ApplicationCards
+            rows={visible}
+            savingStatus={savingStatus}
+            onOpen={(id) => {
+              setDialog({ kind: 'detail', id });
+            }}
+            onStatusChange={(row, status) => void changeStatus(row, status)}
+          />
+        </>
       ) : (
         <ApplicationsTable
           rows={visible}
@@ -296,17 +312,12 @@ function ApplicationsTable({
                     e.stopPropagation();
                   }}
                 >
-                  <Listbox
-                    value={content.status}
-                    options={APPLICATION_STATUSES}
+                  <StatusSelect
+                    content={content}
+                    saving={savingStatus === application.id}
                     onChange={(status) => {
                       onStatusChange({ application, content }, status);
                     }}
-                    label={t('applications.statusOf', { company: content.company })}
-                    renderValue={(status) => <StatusPill status={status} />}
-                    renderOption={(status) => <StatusPill status={status} />}
-                    disabled={savingStatus === application.id || !canEdit(content)}
-                    triggerClassName="vault-status-trigger"
                   />
                 </td>
                 <td>{content.position}</td>
@@ -333,9 +344,7 @@ function ApplicationsTable({
                       onOpen(application.id);
                     }}
                   >
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M6 3.5 10.5 8 6 12.5" />
-                    </svg>
+                    <ChevronRight size={18} />
                   </button>
                 </td>
               </tr>
@@ -350,14 +359,5 @@ function ApplicationsTable({
         </tbody>
       </table>
     </div>
-  );
-}
-
-function StatusPill({ status }: { status: ApplicationStatus }) {
-  const { t } = useI18n();
-  return (
-    <span className="vault-pill" data-status={status}>
-      {t(`applications.status.${status}`)}
-    </span>
   );
 }

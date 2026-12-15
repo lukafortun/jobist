@@ -6,7 +6,7 @@ import { ApiError } from '../lib/api';
 import type * as applications from '../lib/applications';
 import type { ApplicationRow } from '../lib/applications';
 import type { Session } from '../lib/auth';
-import { renderWithI18n } from '../test-utils';
+import { renderWithI18n, smallScreen } from '../test-utils';
 import { ApplicationsPage } from './ApplicationsPage';
 
 // Encryption needs crypto.subtle, which jsdom lacks: the update itself is tested in lib/applications.test.ts.
@@ -50,6 +50,7 @@ const renderPage = (scope: 'tracked' | 'saved', locale: 'en' | 'fr' = 'en', onDe
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const companies = () => screen.queryAllByRole('row').slice(1).map((r) => within(r).queryAllByRole('cell')[0]?.textContent);
@@ -228,5 +229,43 @@ describe('ApplicationsPage', () => {
     fireEvent.click(byCompany);
     expect(header()).not.toHaveAttribute('aria-sort');
     expect(companies()).toEqual(defaultOrder);
+  });
+
+  describe('on a small screen', () => {
+    const cards = () => screen.getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent ?? li.textContent);
+
+    it('shows cards instead of the table, which open the details', () => {
+      smallScreen();
+      renderPage('tracked');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(cards()).toEqual(['Sirius Tech', 'Atlantis Cloud', 'Océane Soft', 'Unable to decrypt this application.']);
+      const [sirius] = screen.getAllByRole('listitem');
+      expect(within(sirius!).getAllByRole('definition').map((fact) => fact.textContent)).toEqual(['Nantes', '40–45 k€', 'Dec 3, 2026']);
+      expect(within(sirius!).getByText('Location')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Atlantis Cloud Ingénieur DevOps' }));
+      expect(screen.getByRole('dialog', { name: 'Atlantis Cloud' })).toBeInTheDocument();
+    });
+
+    it('sorts the cards from a menu', () => {
+      smallScreen();
+      renderPage('tracked');
+      fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'company' } });
+      expect(cards().slice(0, 3)).toEqual(['Atlantis Cloud', 'Océane Soft', 'Sirius Tech']);
+      fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'updated' } });
+      expect(cards()[0]).toBe('Sirius Tech');
+    });
+
+    it('changes the status from the card, without opening it', async () => {
+      smallScreen();
+      updateApplication.mockClear().mockImplementation((_s, _k, row: ApplicationRow, content: ApplicationContent) => Promise.resolve({ ...row, content }));
+      renderPage('tracked');
+      fireEvent.click(screen.getByRole('button', { name: /Status of Sirius Tech/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'Interview' }));
+      await vi.waitFor(() => {
+        expect(updateApplication).toHaveBeenCalledOnce();
+      });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { openDialog } from './dialogHistory';
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Modal dialog: dimmed backdrop, title and close button. Escape or a click outside closes it (unless `busy`), Tab stays
+ * Modal dialog: dimmed backdrop, title and close button. Escape, Back or a click outside closes it (unless `busy`), Tab stays
  * inside it, the page behind does not scroll, and focus goes back where it was when it closes.
  *
  * Opening focuses the element marked `data-autofocus`, or else the dialog. (Not React's autoFocus: in development,
@@ -14,12 +16,15 @@ export function Modal({
   title,
   subtitle,
   busy = false,
+  level = 1,
   onClose,
   children,
 }: {
   title: string;
   subtitle?: string;
   busy?: boolean;
+  /** 2 when closing it returns to another dialog (see dialogHistory.ts). */
+  level?: number;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -38,6 +43,20 @@ export function Modal({
       previousFocus?.focus();
     };
   }, [previousFocus]);
+
+  const onBack = useEffectEvent(() => {
+    if (!busy) onClose();
+  });
+  useEffect(
+    () =>
+      openDialog({
+        level,
+        onBack: () => {
+          onBack();
+        },
+      }),
+    [level],
+  );
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && !busy) {
@@ -80,9 +99,7 @@ export function Modal({
             {subtitle && <p className="modal-subtitle">{subtitle}</p>}
           </div>
           <button type="button" className="modal-close" aria-label={t('applications.form.close')} onClick={onClose} disabled={busy}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
+            <X size={18} strokeWidth={2.4} />
           </button>
         </header>
         {children}
