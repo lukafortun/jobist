@@ -6,9 +6,11 @@ import type { Session } from '../lib/auth';
 import { describeError } from '../lib/errors';
 import { clearSession } from '../lib/vault';
 import { ApplicationsPage } from './ApplicationsPage';
+import type { VaultAccess } from './OpenApplication';
 import { useVaultSection, type Section } from './sections';
 import { SettingsPage } from './SettingsPage';
 import { Sidebar } from './Sidebar';
+import { StatsPage } from './stats/StatsPage';
 import './vault.css';
 
 /**
@@ -77,31 +79,23 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
         </p>
       );
     }
+    const access: VaultAccess = {
+      session,
+      keys,
+      rows,
+      onSaved: (row) => {
+        const exists = rows.some(({ application }) => application.id === row.application.id);
+        setRows(exists ? rows.map((r) => (r.application.id === row.application.id ? row : r)) : [row, ...rows]);
+      },
+      onDeleted: (id) => {
+        setRows(rows.filter(({ application }) => application.id !== id));
+      },
+    };
     if (section === 'applications' || section === 'saved') {
-      return (
-        <ApplicationsPage
-          key={section}
-          scope={section === 'saved' ? 'saved' : 'tracked'}
-          session={session}
-          keys={keys}
-          rows={rows}
-          onSaved={(row) => {
-            const exists = rows.some(({ application }) => application.id === row.application.id);
-            setRows(exists ? rows.map((r) => (r.application.id === row.application.id ? row : r)) : [row, ...rows]);
-          }}
-          onDeleted={(id) => {
-            setRows(rows.filter(({ application }) => application.id !== id));
-          }}
-        />
-      );
+      return <ApplicationsPage key={section} scope={section === 'saved' ? 'saved' : 'tracked'} {...access} />;
     }
     if (section === 'settings') return <SettingsPage email={session.email} onLock={lock} onLogOut={onLogOut} />;
-    return (
-      <>
-        <h1 className="vault-title">{t(`vault.nav.${section}`)}</h1>
-        <p className="vault-subtitle">{t('vault.comingSoon')}</p>
-      </>
-    );
+    return <StatsPage access={access} />;
   };
 
   return (

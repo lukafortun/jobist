@@ -18,6 +18,7 @@ import {
 } from '@jobist/shared';
 import type { Api } from './api';
 import { fromB64, toB64 } from './b64';
+import { recordStatus, startHistory } from './history';
 
 /** The version of the data key the client encrypts with (a {@link Session}'s, or the extension's unlocked vault). */
 export interface KeyVersion {
@@ -60,14 +61,15 @@ const seal = async (session: KeyVersion, keys: ApplicationKeys, id: string, cont
   };
 };
 
-/** Encrypts and creates an application. */
+/** Encrypts and creates an application, starting the history of its status. */
 export async function createApplication(
   api: Api,
   session: KeyVersion,
   keys: ApplicationKeys,
-  content: ApplicationContent,
+  fields: ApplicationContent,
 ): Promise<ApplicationRow> {
   const id = crypto.randomUUID();
+  const content = startHistory(fields);
   const body: CreateApplicationRequest = { id, ...(await seal(session, keys, id, content)) };
   const application = await api.post<Application>('/applications', body);
   return { application, content };
@@ -75,16 +77,18 @@ export async function createApplication(
 
 /**
  * Encrypts and saves a new version of an application. Sends the revision it was read at: if it changed since (another
- * tab or device), the API refuses with 409 `revision_conflict` instead of overwriting.
+ * tab or device), the API refuses with 409 `revision_conflict` instead of overwriting. A change of status is added to
+ * the history.
  */
 export async function updateApplication(
   api: Api,
   session: KeyVersion,
   keys: ApplicationKeys,
   row: ApplicationRow,
-  content: ApplicationContent,
+  next: ApplicationContent,
 ): Promise<ApplicationRow> {
   const { id, revision } = row.application;
+  const content = row.content ? recordStatus(row.content, next) : next;
   const body: UpdateApplicationRequest = { revision, ...(await seal(session, keys, id, content)) };
   const application = await api.put<Application>(`/applications/${id}`, body);
   return { application, content };

@@ -51,6 +51,10 @@ export const DateOnly = Type.String({ pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|
 /** Short free text: 1 to 200 characters. */
 const Line = Type.String({ minLength: 1, maxLength: 200 });
 
+/** A status an application reached, and when. No date when it is not known. */
+export const StatusChange = Type.Object({ status: ApplicationStatus, date: Type.Optional(DateOnly) });
+export type StatusChange = Static<typeof StatusChange>;
+
 /**
  * Content of an application, as encrypted by the client. Never sent in clear.
  *
@@ -79,6 +83,11 @@ export const ApplicationContent = Type.Object({
   salary: Type.Optional(Line),
   /** Date the application was sent. */
   appliedAt: Type.Optional(DateOnly),
+  /**
+   * Statuses the application went through, oldest first, the current one included. Kept by the clients at each change,
+   * for the statistics. Missing on applications saved before it existed and not changed since.
+   */
+  statusHistory: Type.Optional(Type.Array(StatusChange, { maxItems: 50 })),
   /** Free notes (Markdown). */
   notes: Type.Optional(Type.String({ maxLength: 20_000 })),
 });
