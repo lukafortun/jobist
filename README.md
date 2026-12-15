@@ -82,6 +82,20 @@ helm install jobist deploy/helm/jobist -n jobist --create-namespace \
   --set publicUrl=https://jobist.example.com --set ingress.host=jobist.example.com
 ```
 
+### On a server with Docker Compose
+
+[`compose.prod.yaml`](deploy/compose/compose.prod.yaml) runs the released images behind [Caddy](https://caddyserver.com),
+which gets and renews the HTTPS certificate. Point your domain's DNS at the server and open ports 80 and 443, then:
+
+```sh
+git clone https://github.com/lukafortun/jobist && cd jobist/deploy/compose
+cp .env.example .env   # fill in DOMAIN, JOBIST_VERSION, POSTGRES_PASSWORD and PRELOGIN_SECRET (openssl rand -hex 32)
+docker compose -f compose.prod.yaml up -d
+```
+
+To update, change `JOBIST_VERSION` in `.env` and run the same command: migrations run first. Back up the `pgdata`
+volume: without it, the encrypted data cannot be recovered.
+
 Whatever the method, serve Jobist over **HTTPS**: session cookies are `Secure`, so logging in only works over HTTPS
 (or on `localhost`).
 

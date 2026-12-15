@@ -1,0 +1,6 @@
+# Caddy, in front of Jobist in compose.prod.yaml. DOMAIN comes from .env.
+# Security headers, caching and compression are set by nginx (apps/web/nginx.conf), so Caddy only adds HTTPS. No
+# `encode` here: nginx leaves API responses uncompressed on purpose (BREACH), and Caddy must not undo that.
+{$DOMAIN} {
+	reverse_proxy web:8080
+}

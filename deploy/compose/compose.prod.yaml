@@ -1,0 +1,106 @@
+# Production stack for a single server: the released images, behind Caddy for HTTPS.
+#   cd deploy/compose
+#   cp .env.example .env   # then fill in DOMAIN, JOBIST_VERSION, PRELOGIN_SECRET and POSTGRES_PASSWORD
+#   docker compose -f compose.prod.yaml up -d
+# Before the first start, point the domain's DNS (A, and AAAA if the server has IPv6) at the server: Caddy needs it to
+# get the HTTPS certificate from Let's Encrypt. Only Caddy is reachable from outside, on ports 80 and 443.
+#
+# Update to a new release: change JOBIST_VERSION in .env, then the same `up -d` (it runs the migrations first).
+
+name: jobist
+
+x-database-url: &database-url postgres://jobist:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/jobist
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: jobist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: jobist
+    # No published port: only the API reaches the database, over the stack's network.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobist -d jobist"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    image: ghcr.io/lukafortun/jobist-migrate:${JOBIST_VERSION:?set JOBIST_VERSION in .env}
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: ghcr.io/lukafortun/jobist-api:${JOBIST_VERSION:?set JOBIST_VERSION in .env}
+    environment:
+      DATABASE_URL: *database-url
+      PRELOGIN_SECRET: ${PRELOGIN_SECRET:?set PRELOGIN_SECRET in .env}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-true}
+      NODE_ENV: production
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Jobist <no-reply@localhost>}
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
+      # Two proxies in front of the API, Caddy then nginx: the client IP (for rate limits) is the one Caddy saw.
+      TRUST_PROXY: 2
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-20}
+      API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-300}
+      MAILS_PER_ADDRESS_PER_HOUR: ${MAILS_PER_ADDRESS_PER_HOUR:-3}
+      MAILS_PER_HOUR: ${MAILS_PER_HOUR:-100}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/lukafortun/jobist-web:${JOBIST_VERSION:?set JOBIST_VERSION in .env}
+    environment:
+      API_UPSTREAM: http://api:3000
+    # No published port: Caddy reaches it over the stack's network. (Docker's published ports bypass ufw.)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # HTTPS: gets and renews the Let's Encrypt certificate for DOMAIN, redirects HTTP to HTTPS, and forwards to nginx.
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates and the ACME account: keep them, or Let's Encrypt's rate limits may bite after a few restarts.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
