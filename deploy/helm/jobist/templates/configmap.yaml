@@ -8,6 +8,7 @@ data:
   PUBLIC_URL: {{ .Values.publicUrl | trimSuffix "/" | quote }}
   REGISTRATION_OPEN: {{ .Values.registrationOpen | quote }}
   MAIL_FROM: {{ .Values.mail.from | quote }}
+  CONTACT_EMAIL: {{ .Values.contactEmail | quote }}
   TRUST_PROXY: {{ .Values.trustProxy | quote }}
   AUTH_RATE_LIMIT_PER_MINUTE: {{ .Values.rateLimits.authPerMinute | quote }}
   API_RATE_LIMIT_PER_MINUTE: {{ .Values.rateLimits.apiPerMinute | quote }}

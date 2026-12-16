@@ -66,6 +66,7 @@ export const en = {
       tagline: 'Jobist · Open source',
       github: 'GitHub',
       docs: 'Documentation',
+      privacy: 'Privacy',
     },
   },
 
@@ -309,6 +310,60 @@ export const en = {
       accepted: 'Accepted',
       rejected: 'Rejected',
       withdrawn: 'Withdrawn',
+    },
+  },
+
+  privacy: {
+    title: 'Privacy policy',
+    updated: 'Last updated: December 16, 2026',
+    intro:
+      'Jobist is built so that its server cannot read your job applications: they are encrypted in your browser, with a key that only your password unlocks. This page explains what the jobist.org server and the browser extension still handle, and why. They are used only to run the service you signed up for, never sold or shared for advertising. If you use Jobist on another server, its operator is responsible for it.',
+    readable: {
+      title: 'What the server can read',
+      email: 'Your email address: to log in, and to send you the emails that confirm your account.',
+      keys: 'Keys derived from your password and from your recovery key, stored as hashes: they prove who you are. Your password and your recovery key themselves never leave your browser.',
+      sessions:
+        'Technical details of your sessions: the browser you use, and when you logged in and were last active. For the browser extension, the name of the device and when it was last used.',
+      dates: 'When each of your applications was created and last changed, how many there are, and their size.',
+    },
+    unreadable: {
+      title: 'What the server cannot read',
+      content:
+        'The content of your applications: company, position, status, notes, job description, address of the posting… They are encrypted in your browser (AES-256-GCM) before they are sent.',
+      urlIndex:
+        'To spot a posting you have already saved, a fingerprint of its address is sent, computed with one of your keys: the server cannot work out the address from it.',
+    },
+    logs: {
+      title: 'Server logs',
+      text: 'Like any website, the server records the requests it receives: your IP address, your browser, what was asked for, and when. They are used to keep the service running and to block abuse, such as too many login attempts, and are kept for 30 days at most.',
+    },
+    extension: {
+      title: 'Browser extension',
+      reads:
+        'The extension reads the page of the current tab only when you open it or use its shortcut, to fill in the posting. It reads nothing in the background, and has no access to any site until you ask it to save a posting.',
+      sends:
+        'It only sends data to the Jobist server you chose, encrypted like the rest of your applications. On your device, it keeps the address of that server, a device token, and, while unlocked, your data key, which is erased when you lock it or close the browser.',
+    },
+    browser: {
+      title: 'In your browser',
+      text: 'The site uses a single cookie, to keep you logged in. It also stores in your browser your language, your automatic lock delay and, while the vault is unlocked, your data key, which is erased when you lock it or close the tab. No tracking, no advertising, no analytics.',
+    },
+    providers: {
+      title: 'Providers of jobist.org',
+      hetzner: 'Hetzner Online (Germany) hosts the server and its database.',
+      cloudflare:
+        'Cloudflare sits between your browser and the server: it sees your IP address and your requests, but the content of your applications stays encrypted.',
+      mailjet: 'Mailjet (France) sends the emails, so it receives your email address and their content.',
+    },
+    rights: {
+      title: 'Your rights',
+      settings:
+        'From the Settings of your vault, you can export all your applications, and delete your account: your account and your applications are deleted at once.',
+      lost: 'If you lose both your password and your recovery key, nobody can decrypt your applications, not even the operator of the server.',
+      contact:
+        'Under the GDPR, you can also ask to access, correct or erase your data, or object to how it is used. Contact:',
+      noContact: 'the operator of this server.',
+      complaint: 'You can also lodge a complaint with your data protection authority (the CNIL in France).',
     },
   },
 };

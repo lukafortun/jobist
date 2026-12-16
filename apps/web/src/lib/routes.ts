@@ -7,3 +7,6 @@ export const VAULT_PATH = '/app';
  */
 export const isVaultPath = (pathname: string) =>
   pathname === VAULT_PATH || pathname.startsWith(`${VAULT_PATH}/`) || pathname === '/verify';
+
+/** The privacy policy (Privacy.tsx), linked from the site and the extension stores. */
+export const PRIVACY_PATH = '/privacy';

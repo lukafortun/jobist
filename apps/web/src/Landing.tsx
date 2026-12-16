@@ -1,7 +1,7 @@
 import logoMark from './assets/logo-mark.svg';
 import { useI18n } from './i18n';
 import { LanguageSelect } from './LanguageSelect';
-import { VAULT_PATH } from './lib/routes';
+import { PRIVACY_PATH, VAULT_PATH } from './lib/routes';
 import './landing.css';
 
 const REPO_URL = 'https://github.com/lukafortun/jobist';
@@ -90,7 +90,8 @@ export function Landing() {
         <div className="lp-footer-end">
           <span>
             <a href={REPO_URL}>{t('landing.footer.github')}</a> ·{' '}
-            <a href={`${REPO_URL}#readme`}>{t('landing.footer.docs')}</a>
+            <a href={`${REPO_URL}#readme`}>{t('landing.footer.docs')}</a> ·{' '}
+            <a href={PRIVACY_PATH}>{t('landing.footer.privacy')}</a>
           </span>
           <LanguageSelect />
         </div>

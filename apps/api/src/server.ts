@@ -68,7 +68,7 @@ const isClientError = (err: unknown): err is { status: number; type?: string } =
 /**
  * Builds the Express application with all its routes, without starting it.
  *
- * Routes: `GET /health`, `GET /config` (version, and whether new accounts verify their email), and the `/auth` and `/applications` modules. Routes that need a logged-in user use
+ * Routes: `GET /health`, `GET /config` (version, whether new accounts verify their email, and the contact address), and the `/auth` and `/applications` modules. Routes that need a logged-in user use
  * `requireAuth` (`modules/auth/auth.middleware.ts`).
  */
 export function buildApp({ db, config, logRequests = true, mailer = null }: AppDeps) {
@@ -88,7 +88,7 @@ export function buildApp({ db, config, logRequests = true, mailer = null }: AppD
     res.status(204).end();
   });
   app.get("/config", (_req, res) => {
-    res.json({ version: packageJson.version, emailVerification: config.mail !== null });
+    res.json({ version: packageJson.version, emailVerification: config.mail !== null, contactEmail: config.contactEmail });
   });
 
   const { mailsPerAddressPerHour, mailsPerHour } = config.rateLimit;

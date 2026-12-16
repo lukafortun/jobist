@@ -17,4 +17,5 @@ export const testConfig: Config = {
   trustProxy: 0,
   rateLimit: { authPerMinute: 0, apiPerMinute: 0, mailsPerAddressPerHour: 0, mailsPerHour: 0 },
   mail: null,
+  contactEmail: null,
 };

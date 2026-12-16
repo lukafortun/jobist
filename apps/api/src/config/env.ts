@@ -58,6 +58,11 @@ export interface Config {
    * whether an account exists. When `null` (no `SMTP_URL`), accounts are created immediately.
    */
   mail: MailConfig | null;
+  /**
+   * Who to write to about this server, shown in the privacy policy (`CONTACT_EMAIL`): requests to access or erase
+   * data, among others. `null` when unset.
+   */
+  contactEmail: string | null;
 }
 
 /** Reads a non-negative integer variable, or returns `fallback` if unset. */
@@ -95,6 +100,13 @@ const loadMailConfig = (): MailConfig | null => {
  * @throws Error if a required variable is missing, if `PRELOGIN_SECRET` is shorter than 32 characters, or if
  *   `SMTP_URL` is set without `MAIL_FROM` and `PUBLIC_URL`.
  */
+const loadContactEmail = (): string | null => {
+  const email = process.env.CONTACT_EMAIL?.trim();
+  if (!email) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("CONTACT_EMAIL must be an email address");
+  return email;
+};
+
 export const loadConfig = (): Config => {
   const preloginSecret = required("PRELOGIN_SECRET");
   if (preloginSecret.length < 32) throw new Error("PRELOGIN_SECRET must be at least 32 characters long");
@@ -116,5 +128,6 @@ export const loadConfig = (): Config => {
       mailsPerHour: integer("MAILS_PER_HOUR", 100),
     },
     mail: loadMailConfig(),
+    contactEmail: loadContactEmail(),
   };
 };

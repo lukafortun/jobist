@@ -63,6 +63,7 @@ export const fr: PartialMessages<Messages> = {
       tagline: 'Jobist · Open source',
       github: 'GitHub',
       docs: 'Documentation',
+      privacy: 'Confidentialité',
     },
   },
 
@@ -305,6 +306,60 @@ export const fr: PartialMessages<Messages> = {
       accepted: 'Acceptée',
       rejected: 'Refusé',
       withdrawn: 'Retirée',
+    },
+  },
+
+  privacy: {
+    title: 'Politique de confidentialité',
+    updated: 'Dernière mise à jour : 16 décembre 2026',
+    intro:
+      'Jobist est conçu pour que son serveur ne puisse pas lire vos candidatures : elles sont chiffrées dans votre navigateur, avec une clé que seul votre mot de passe déverrouille. Cette page explique ce que le serveur jobist.org et l’extension traitent malgré tout, et pourquoi. Ces données servent uniquement à faire fonctionner le service auquel vous vous êtes inscrit, et ne sont jamais vendues ni partagées à des fins publicitaires. Si vous utilisez Jobist sur un autre serveur, c’est son responsable qui en répond.',
+    readable: {
+      title: 'Ce que le serveur peut lire',
+      email: 'Votre adresse e-mail : pour vous connecter, et pour vous envoyer les e-mails de confirmation de votre compte.',
+      keys: 'Des clés dérivées de votre mot de passe et de votre clé de récupération, conservées sous forme d’empreintes : elles prouvent votre identité. Votre mot de passe et votre clé de récupération eux-mêmes ne quittent jamais votre navigateur.',
+      sessions:
+        'Des informations techniques sur vos sessions : le navigateur utilisé, la date de connexion et de dernière activité. Pour l’extension, le nom de l’appareil et sa dernière utilisation.',
+      dates: 'La date de création et de dernière modification de chaque candidature, leur nombre et leur taille.',
+    },
+    unreadable: {
+      title: 'Ce que le serveur ne peut pas lire',
+      content:
+        'Le contenu de vos candidatures : entreprise, poste, statut, notes, description du poste, adresse de l’annonce… Elles sont chiffrées dans votre navigateur (AES-256-GCM) avant d’être envoyées.',
+      urlIndex:
+        'Pour repérer une annonce déjà enregistrée, une empreinte de son adresse est envoyée, calculée avec l’une de vos clés : le serveur ne peut pas en déduire l’adresse.',
+    },
+    logs: {
+      title: 'Journaux du serveur',
+      text: 'Comme tout site web, le serveur enregistre les requêtes qu’il reçoit : votre adresse IP, votre navigateur, ce qui est demandé, et quand. Ces journaux servent à faire fonctionner le service et à bloquer les abus, comme un trop grand nombre de tentatives de connexion. Ils sont conservés 30 jours au plus.',
+    },
+    extension: {
+      title: 'Extension de navigateur',
+      reads:
+        'L’extension ne lit la page de l’onglet en cours que lorsque vous l’ouvrez ou utilisez son raccourci, pour préremplir l’annonce. Elle ne lit rien en arrière-plan, et n’a accès à aucun site tant que vous ne lui demandez pas d’enregistrer une annonce.',
+      sends:
+        'Elle n’envoie des données qu’au serveur Jobist que vous avez choisi, chiffrées comme le reste de vos candidatures. Sur votre appareil, elle conserve l’adresse de ce serveur, un jeton d’appareil et, tant qu’elle est déverrouillée, votre clé de données, effacée quand vous la verrouillez ou fermez le navigateur.',
+    },
+    browser: {
+      title: 'Dans votre navigateur',
+      text: 'Le site utilise un seul cookie, pour vous garder connecté. Il conserve aussi dans votre navigateur votre langue, votre délai de verrouillage automatique et, tant que le coffre est déverrouillé, votre clé de données, effacée quand vous le verrouillez ou fermez l’onglet. Aucun pistage, aucune publicité, aucune mesure d’audience.',
+    },
+    providers: {
+      title: 'Prestataires de jobist.org',
+      hetzner: 'Hetzner Online (Allemagne) héberge le serveur et sa base de données.',
+      cloudflare:
+        'Cloudflare se trouve entre votre navigateur et le serveur : il voit votre adresse IP et vos requêtes, mais le contenu de vos candidatures reste chiffré.',
+      mailjet: 'Mailjet (France) envoie les e-mails : il reçoit donc votre adresse e-mail et leur contenu.',
+    },
+    rights: {
+      title: 'Vos droits',
+      settings:
+        'Depuis les Paramètres de votre coffre, vous pouvez exporter toutes vos candidatures et supprimer votre compte : votre compte et vos candidatures sont alors supprimés immédiatement.',
+      lost: 'Si vous perdez à la fois votre mot de passe et votre clé de récupération, personne ne peut déchiffrer vos candidatures, pas même le responsable du serveur.',
+      contact:
+        'Au titre du RGPD, vous pouvez aussi demander à accéder à vos données, à les rectifier ou à les effacer, ou vous opposer à leur utilisation. Contact :',
+      noContact: 'le responsable de ce serveur.',
+      complaint: 'Vous pouvez aussi adresser une réclamation à la CNIL.',
     },
   },
 };
