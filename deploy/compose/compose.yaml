@@ -53,6 +53,8 @@ services:
       # Email verification of new accounts: off while SMTP_URL is empty.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Jobist <no-reply@localhost>}
+      # Shown in the privacy policy, for requests about personal data.
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       # nginx is the only proxy in front of the API: its X-Forwarded-For gives the client IP (for rate limits).
       TRUST_PROXY: 1

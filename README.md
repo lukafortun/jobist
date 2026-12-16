@@ -93,6 +93,9 @@ cp .env.example .env   # fill in DOMAIN, JOBIST_VERSION, POSTGRES_PASSWORD and P
 docker compose -f compose.prod.yaml up -d
 ```
 
+Logs contain visitors' IP addresses: they go to the server's journal, so limit how long it keeps them, e.g. 30 days with
+`MaxRetentionSec=30day` in `/etc/systemd/journald.conf`, then `sudo systemctl restart systemd-journald`.
+
 To update, change `JOBIST_VERSION` in `.env` and run the same command: migrations run first. Back up the `pgdata`
 volume: without it, the encrypted data cannot be recovered.
 
@@ -109,6 +112,7 @@ The API is configured with environment variables. The main ones:
 | `PRELOGIN_SECRET` | yes | Random secret, at least 32 characters. Never change it once users exist. |
 | `PUBLIC_URL` | | Address of the site, used in the links of emails |
 | `REGISTRATION_OPEN` | | `false` to allow only the first account (the admin) |
+| `CONTACT_EMAIL` | | Shown in the privacy policy, for requests about personal data |
 | `SMTP_URL`, `MAIL_FROM` | | Turn on email verification of new accounts |
 | `TRUST_PROXY` | | Number of reverse proxies in front of the API, to rate-limit by the real client IP |
 

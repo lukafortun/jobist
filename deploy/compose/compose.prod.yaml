@@ -9,6 +9,15 @@
 
 name: jobist
 
+# Logs: the API and nginx log each request with the visitor's IP address, so they must not be kept forever (the privacy
+# policy says 30 days at most). They go to the server's journal (journald), which deletes old entries by age: set
+# MaxRetentionSec=30day in /etc/systemd/journald.conf, then `systemctl restart systemd-journald`. `docker compose logs`
+# still reads them. On a host without systemd, set LOG_DRIVER=local in .env: it keeps the latest 100 MB per container
+# instead, not a duration.
+# Read one container's entries with `journalctl CONTAINER_NAME=jobist-api-1`.
+x-logging: &logging
+  driver: ${LOG_DRIVER:-journald}
+
 x-database-url: &database-url postgres://jobist:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/jobist
 
 services:
@@ -27,6 +36,7 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+    logging: *logging
 
   migrate:
     image: ghcr.io/lukafortun/jobist-migrate:${JOBIST_VERSION:?set JOBIST_VERSION in .env}
@@ -36,6 +46,7 @@ services:
       db:
         condition: service_healthy
     restart: "no"
+    logging: *logging
 
   api:
     image: ghcr.io/lukafortun/jobist-api:${JOBIST_VERSION:?set JOBIST_VERSION in .env}
@@ -46,6 +57,8 @@ services:
       NODE_ENV: production
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Jobist <no-reply@localhost>}
+      # Shown in the privacy policy, for requests about personal data.
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
       # Two proxies in front of the API, Caddy then nginx: the client IP (for rate limits) is the one Caddy saw.
       TRUST_PROXY: 2
@@ -57,6 +70,7 @@ services:
       migrate:
         condition: service_completed_successfully
     restart: unless-stopped
+    logging: *logging
 
   web:
     image: ghcr.io/lukafortun/jobist-web:${JOBIST_VERSION:?set JOBIST_VERSION in .env}
@@ -80,6 +94,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
   # HTTPS: gets and renews the Let's Encrypt certificate for DOMAIN, redirects HTTP to HTTPS, and forwards to nginx.
   caddy:
@@ -99,6 +114,7 @@ services:
       web:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   pgdata:

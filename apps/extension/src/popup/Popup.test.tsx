@@ -18,6 +18,11 @@ describe('Popup', () => {
     expect(await screen.findByRole('heading', { name: 'Connect to your Jobist' })).toBeInTheDocument();
   });
 
+  it('suggests the public server to start with', async () => {
+    renderWithI18n(<Popup />);
+    expect(await screen.findByLabelText('Server')).toHaveValue('https://jobist.org');
+  });
+
   it('refuses a plain HTTP server, without asking for any access', async () => {
     renderWithI18n(<Popup />);
     fireEvent.change(await screen.findByLabelText('Server'), { target: { value: 'http://jobist.example.com' } });

@@ -21,6 +21,9 @@ clusterDomain: cluster.local
 # Address of the site, used in the links of emails. Must match ingress.host (HTTPS: cookies are Secure).
 publicUrl: https://jobist.example.com
 
+# Who to write to about this server, shown in the privacy policy (/privacy): requests to access or erase data.
+contactEmail: ""
+
 # Anyone can sign up when true; when false, only the first account (the admin) can be created.
 registrationOpen: true
 
