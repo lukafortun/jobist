@@ -15,7 +15,7 @@ export const fr: PartialMessages<Messages> = {
 
   connect: {
     title: 'Connectez-vous à votre Jobist',
-    text: 'L’adresse de votre serveur Jobist. L’extension n’obtient l’accès qu’à ce site.',
+    text: 'L’adresse de votre serveur Jobist : jobist.org, ou le vôtre. L’extension n’obtient l’accès qu’à ce site.',
     server: 'Serveur',
     submit: 'Continuer',
     busy: 'Connexion…',

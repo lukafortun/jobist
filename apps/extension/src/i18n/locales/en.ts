@@ -15,7 +15,7 @@ export const en = {
 
   connect: {
     title: 'Connect to your Jobist',
-    text: 'The address of your Jobist server. The extension only gets access to this site.',
+    text: 'The address of your Jobist server: jobist.org, or your own. The extension only gets access to this site.',
     server: 'Server',
     submit: 'Connect',
     busy: 'Connecting…',

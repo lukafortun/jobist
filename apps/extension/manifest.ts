@@ -7,8 +7,26 @@ import { DEFAULT_LOCALE } from './src/i18n/config';
 
 export type Browser = 'chrome' | 'firefox';
 
-/** The manifest's version is numbers only: 0.2.0-alpha.1 → 0.2.0. */
-const version = packageJson.version.replace(/-.*$/, '');
+const PRERELEASES = { alpha: 1000, beta: 2000, rc: 3000 } as const;
+/** What a release gets as 4th number: above every pre-release of the same version. */
+const RELEASE = 4000;
+
+/**
+ * The manifest's version is up to four numbers, and the stores refuse an upload whose version is not above the last
+ * one. The pre-release goes in the 4th number, so that every version of package.json ranks right:
+ * 0.3.0-alpha.1 → 0.3.0.1001, 0.3.0-alpha.2 → 0.3.0.1002, 0.3.0-beta.1 → 0.3.0.2001, 0.3.0-rc.1 → 0.3.0.3001,
+ * 0.3.0 → 0.3.0.4000.
+ */
+export function manifestVersion(semver: string): string {
+  const match = /^(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?$/.exec(semver);
+  if (!match) throw new Error(`Unsupported version for the extension: ${semver} (expected 1.2.3 or 1.2.3-alpha.4)`);
+  const [, core = '', stage, number = '0'] = match;
+  if (Number(number) >= 1000) throw new Error(`Pre-release number too high: ${semver}`);
+  const build = stage ? PRERELEASES[stage as keyof typeof PRERELEASES] + Number(number) : RELEASE;
+  return `${core}.${String(build)}`;
+}
+
+const version = manifestVersion(packageJson.version);
 
 export const manifest = (browser: Browser) => ({
   manifest_version: 3,
@@ -48,7 +66,19 @@ export const manifest = (browser: Browser) => ({
   ...(browser === 'firefox' && {
     browser_specific_settings: {
       // 128: optional_host_permissions in Manifest V3.
-      gecko: { id: 'extension@jobist.app', strict_min_version: '128.0' },
+      gecko: {
+        id: 'extension@jobist.org',
+        // 140: data_collection_permissions (older versions would install without showing it).
+        strict_min_version: '140.0',
+        // Shown to the user at install. What goes to the user's Jobist server: their email, a key derived from their
+        // password (to log in), and the job postings they save: the page's content and address, encrypted in the
+        // extension before they are sent.
+        data_collection_permissions: {
+          required: ['personallyIdentifyingInfo', 'authenticationInfo', 'websiteContent', 'browsingActivity'],
+        },
+      },
+      // Firefox for Android shows data_collection_permissions from 142 on.
+      gecko_android: { strict_min_version: '142.0' },
     },
   }),
 });

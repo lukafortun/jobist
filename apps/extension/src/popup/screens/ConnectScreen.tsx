@@ -5,10 +5,13 @@ import { Alert } from '../components/Alert';
 import { Field } from '../components/Field';
 import { useAction } from '../useAction';
 
+/** The public Jobist server, filled in to start with: people who host their own replace it. */
+export const DEFAULT_SERVER = 'https://jobist.org';
+
 /** First screen: the address of the user's Jobist server. */
 export function ConnectScreen({ onDone }: { onDone: () => Promise<void> }) {
   const { t } = useI18n();
-  const [serverUrl, setServerUrl] = useState('');
+  const [serverUrl, setServerUrl] = useState(DEFAULT_SERVER);
   const { busy, error, run } = useAction(onDone);
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
