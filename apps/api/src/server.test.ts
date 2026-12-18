@@ -12,7 +12,6 @@ describe("GET /config", () => {
     const res = await request(app).get("/config");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ version: packageJson.version, emailVerification: false, contactEmail: null });
-    expect(packageJson.version).toBe("0.3.0-alpha.3");
   });
 
   it("gives the contact address of the server, when there is one", async () => {

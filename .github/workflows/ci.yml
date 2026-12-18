@@ -1,5 +1,5 @@
 # Checks every pull request and every push to main: lint, types, tests and builds.
-# Docker images are built and published by release.yml, on version tags.
+# Versions are published on tags: the server by release.yml, the extension by release-extension.yml.
 name: CI
 
 on:

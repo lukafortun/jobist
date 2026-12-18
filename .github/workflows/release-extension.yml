@@ -1,0 +1,73 @@
+# Publishes a version of the browser extension when its tag (extension-v1.2.3) is pushed on a commit of main: a GitHub
+# release with jobist-extension-<browser>-<version>.zip, for Chrome and Firefox, to upload to the stores.
+#   git tag extension-v0.1.0 && git push origin extension-v0.1.0
+# The server has its own versions and tags (v1.2.3): see release.yml.
+name: Release extension
+
+on:
+  push:
+    tags: ['extension-v*.*.*']
+
+permissions:
+  contents: read
+
+# One release at a time; never cancel a publication halfway.
+concurrency:
+  group: release-extension
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # main, and the previous tags for the notes
+      - name: Refuse tags on commits that are not on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag ${GITHUB_REF_NAME} points to a commit that is not on main."
+            exit 1
+          fi
+      - name: Refuse tags that do not match the version in package.json
+        run: |
+          version=$(jq -r .version apps/extension/package.json)
+          if [ "extension-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version $version of apps/extension/package.json."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4 # version from "packageManager" in package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @jobist/extension build
+      # manifest.json must be at the root of the archive.
+      - name: Zip each build
+        run: |
+          for browser in chrome firefox; do
+            (cd "apps/extension/dist/$browser" && zip -r "$GITHUB_WORKSPACE/jobist-extension-$browser-${GITHUB_REF_NAME#extension-v}.zip" .)
+          done
+      # Notes from the pull requests merged since the previous extension version (the first time, since the last version
+      # it shared with the server). Never marked as the repository's latest release: that is the server's.
+      - name: Create the release, or complete it if it exists (created by hand, or a re-run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" jobist-extension-*.zip --clobber
+            exit 0
+          fi
+          version=${GITHUB_REF_NAME#extension-v}
+          flags=()
+          if [[ "$version" == *-* ]]; then flags+=(--prerelease); else flags+=(--latest=false); fi
+          if previous=$(git describe --tags --abbrev=0 --match 'extension-v*' "$GITHUB_REF_NAME^") \
+            || previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^"); then
+            flags+=(--notes-start-tag "$previous")
+          fi
+          gh release create "$GITHUB_REF_NAME" jobist-extension-*.zip \
+            --verify-tag --generate-notes --title "Extension $version" "${flags[@]}"
