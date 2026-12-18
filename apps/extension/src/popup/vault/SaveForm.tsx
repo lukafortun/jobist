@@ -2,14 +2,14 @@ import { APPLICATION_STATUSES, type ApplicationStatus } from '@jobist/shared';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useI18n } from '../../i18n';
 import { addApplication } from '../../lib/vault';
-import type { Posting } from '../../sites';
+import type { Posting } from '@jobist/sites';
 import { Alert } from '../components/Alert';
 import { Field, TextArea } from '../components/Field';
 import { useAction } from '../useAction';
 
 interface Props {
   url: string;
-  /** What the site parsers read from the page: the form starts with it. */
+  /** What was read from the page: the form starts with it. */
   posting: Posting;
   /** The page is already saved: the button says so. */
   again: boolean;

@@ -8,8 +8,14 @@ export interface Posting {
   description?: string | undefined;
 }
 
+/**
+ * A regular expression as text, always case-insensitive: the configuration is plain data, so that a server can send it
+ * as JSON.
+ */
+export type Pattern = string;
+
 /** A CSS selector; with `match`, only the elements whose text matches count (for items nothing else tells apart). */
-export type TextSelector = string | { select: string; match: RegExp };
+export type TextSelector = string | { select: string; match: Pattern };
 
 /**
  * Where a field is in the page, as CSS selectors (`#id`, `.class`, `[data-testid="…"]`…):
@@ -22,22 +28,29 @@ export type TextSelector = string | { select: string; match: RegExp };
 export type FieldSelector = TextSelector | TextSelector[] | { join: TextSelector[]; separator: string };
 
 /**
- * An addon: describes where one job site shows each field. Fields without a selector, or whose selectors find nothing,
- * keep what the generic parser read. Add one as a folder in addons/ and list it in index.ts.
+ * Describes where one job site shows each field. Fields without a selector, or whose selectors find nothing, keep what
+ * the generic parser read. Add one as a folder in sites/ and list it in sites/index.ts.
  */
-export interface SiteParser {
+export interface SiteConfig {
   /** Short identifier, e.g. 'welcometothejungle'. */
   id: string;
   /** Domains of the site, subdomains included: 'example.com' also covers 'www.example.com'. */
   hosts: string[];
   /** Paths of the job pages. Default: every page of the site. */
-  path?: RegExp;
+  path?: Pattern;
   selectors: Partial<Record<keyof Posting, FieldSelector>>;
   /** Texts that mean "no value" on this site, e.g. "Salary: not specified". */
-  ignore?: RegExp;
+  ignore?: Pattern;
   /**
    * The posting's own address, for sites that also show postings inside other pages (search results…): it is what is
-   * saved, and what tells whether the posting already is. Default: the page's address.
+   * saved, and what tells whether the posting already is. The first rule that matches the page's address gives it,
+   * `$1` being what the pattern captured; it must stay on the site. Default: the page's address.
    */
-  postingUrl?: (url: URL) => string;
+  postingUrl?: { match: Pattern; url: string }[];
+}
+
+/** The file a server publishes at {@link SITES_PATH}. */
+export interface SitesFile {
+  version: 1;
+  sites: SiteConfig[];
 }

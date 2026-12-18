@@ -53,7 +53,7 @@ export const manifest = (browser: Browser) => ({
   // PNG: Chromium does not take SVG icons.
   icons: { '16': 'icon-16.png', '32': 'icon-32.png', '48': 'icon-48.png', '128': 'icon-128.png' },
   // activeTab: the current tab, only when the user opens the popup. scripting: copying that tab's HTML, so the site
-  // parsers (src/sites) can read the posting. No access to any site upfront.
+  // parsers (packages/sites) can read the posting. No access to any site upfront.
   permissions: ['storage', 'activeTab', 'scripting'],
   // Jobist is self-hosted: access to the user's server is asked for when they choose it, never for all sites upfront.
   optional_host_permissions: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],

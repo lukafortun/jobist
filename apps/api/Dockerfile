@@ -13,6 +13,7 @@ COPY packages/client/package.json packages/client/
 COPY packages/crypto/package.json packages/crypto/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/shared/package.json packages/shared/
+COPY packages/sites/package.json packages/sites/
 
 # Full install + build. Also used by the `migrate` target (drizzle-kit is a devDependency).
 FROM base AS build

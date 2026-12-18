@@ -14,6 +14,7 @@
     "@jobist/crypto": "workspace:*",
     "@jobist/i18n": "workspace:*",
     "@jobist/shared": "workspace:*",
+    "@jobist/sites": "workspace:*",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
