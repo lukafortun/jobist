@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import freelance from './fixtures/freelance.html?raw';
 import unspecified from './fixtures/unspecified.html?raw';
-import { parsePosting } from '../../index';
+import { parsePosting, SITES } from '../../index';
 import { matchesSite } from '../../select';
-import { welcomeToTheJungle } from './parser';
+import { welcomeToTheJungle } from './site';
 
 /** Made-up postings with the structure of the real pages (fixtures/). */
 const page = (html: string) => new DOMParser().parseFromString(html, 'text/html');
@@ -17,7 +17,7 @@ describe('Welcome to the Jungle', () => {
   });
 
   it('reads a posting, with the salary and remote work as the header words them', () => {
-    const posting = parsePosting(page(freelance), url);
+    const posting = parsePosting(page(freelance), url, SITES);
     expect(posting).toMatchObject({
       position: 'Formateur Numérique (H/F)',
       company: 'Acme',
@@ -30,7 +30,7 @@ describe('Welcome to the Jungle', () => {
   it('finds every header field by its selectors alone, without the JobPosting', () => {
     const doc = page(freelance);
     doc.querySelector('script')?.remove();
-    expect(parsePosting(doc, url)).toEqual({
+    expect(parsePosting(doc, url, SITES)).toEqual({
       position: 'Formateur Numérique (H/F)',
       company: 'Acme',
       location: 'Lyon · Télétravail fréquent',
@@ -39,7 +39,7 @@ describe('Welcome to the Jungle', () => {
   });
 
   it('leaves out what the posting does not specify', () => {
-    const posting = parsePosting(page(unspecified), url);
+    const posting = parsePosting(page(unspecified), url, SITES);
     expect(posting).toMatchObject({
       position: 'Ingénieur Validation F/H',
       company: 'Acme',

@@ -154,6 +154,15 @@ Change the version in a pull request, then tag the merged commit; a tag that doe
 Any extension may talk to any server: users update the two at different times. Keep the API compatible with released
 extensions: add fields and routes, do not rename or remove them.
 
+### Job sites
+
+The extension reads most job sites on its own. For those where it misses something, a folder in
+[`packages/sites/src/sites`](packages/sites/src/sites) says where each field is, with CSS selectors. To add or fix a site,
+change its `site.ts`, with a made-up page of the same structure in `fixtures/` to test it.
+
+The web app publishes these settings (`/sites.v1.json`) and the extension reads them from the user's server: they ship
+with a server release, without a new version of the extension.
+
 ### Project layout
 
 ```
@@ -166,5 +175,6 @@ packages/
   crypto/      Client-side cryptography: key derivation, key wrapping, encryption
   i18n/        Translation system shared by the web app and the extension (each has its own texts)
   shared/      Schemas and types shared by the API and the clients
+  sites/       Reads job postings out of web pages, with a configuration per job site
 deploy/        Docker Compose, Helm chart
 ```

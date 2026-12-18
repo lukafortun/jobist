@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { sitesFile } from './sites-file';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), sitesFile()],
   server: {
     // Same layout as nginx in production: /api/auth/login -> http://localhost:3000/auth/login
     proxy: {
