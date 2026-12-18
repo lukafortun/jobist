@@ -84,6 +84,7 @@ describe("POST /auth/register with email verification", () => {
     await waitForMails(1);
     expect(mails[0]).toMatchObject({ to: account.email, subject: "Confirm your Jobist account" });
     expect(mails[0]?.text).toContain("https://jobist.example/verify#token=");
+    expect(mails[0]?.html).toContain(`href="https://jobist.example/verify#token=${tokenOf(mails[0]!)}"`);
   });
 
   it("answers exactly the same for a taken email, and warns its owner instead", async () => {
@@ -97,6 +98,7 @@ describe("POST /auth/register with email verification", () => {
     await waitForMails(1);
     expect(mails[0]).toMatchObject({ to: existing.email, subject: "Sign-up attempt on your Jobist account" });
     expect(mails[0]?.text).not.toContain("#token=");
+    expect(mails[0]?.html).not.toContain("#token=");
     expect(await db.$count(pendingRegistrations)).toBe(0);
   });
 

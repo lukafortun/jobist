@@ -15,6 +15,7 @@ import { hashSecret, hashToken, newToken, verifySecret } from "../../lib/crypto"
 import { HttpError } from "../../lib/http-error";
 import type { Mail, Mailer } from "../../lib/mailer";
 import { logger } from "../../logger";
+import { alreadyRegisteredMail, verificationMail } from "./auth.mails";
 import type {
   DeviceLoginResponse,
   KdfParams,
@@ -83,34 +84,6 @@ interface NewAccount {
   recoveryAuthHash: string;
   wraps: Wraps;
 }
-
-/** Email with the link that activates a pending registration. The token is in the fragment: never sent to a server. */
-const verificationMail = (to: string, publicUrl: string, token: string): Mail => ({
-  to,
-  subject: "Confirm your Jobist account",
-  text: [
-    "Someone (hopefully you) created a Jobist account with this email address.",
-    "",
-    "To activate it, open this link:",
-    `${publicUrl}/verify#token=${token}`,
-    "",
-    "If you did not sign up, ignore this email: no account will be created.",
-  ].join("\n"),
-});
-
-/** Email sent instead of a verification link when the address already has an account. */
-const alreadyRegisteredMail = (to: string, publicUrl: string): Mail => ({
-  to,
-  subject: "Sign-up attempt on your Jobist account",
-  text: [
-    "Someone tried to create a Jobist account with this email address, which already has one.",
-    "",
-    `If it was you, log in instead: ${publicUrl}`,
-    "If you forgot your password, use your recovery key.",
-    "",
-    "If it was not you, you can ignore this email: your account was not changed.",
-  ].join("\n"),
-});
 
 /** SQL condition matching an unexpired recovery token. */
 const validRecoveryToken = (token: string) =>

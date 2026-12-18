@@ -39,7 +39,7 @@ describe("limitMailer", () => {
       total,
       () => now,
     );
-    const mail = (to: string) => mailer.send({ to, subject: "s", text: "t" });
+    const mail = (to: string) => mailer.send({ to, subject: "s", text: "t", html: "h" });
     return { sent, mail, mailer, advance: (ms: number) => (now += ms) };
   };
 
