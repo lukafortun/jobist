@@ -1,6 +1,5 @@
 {
   "name": "@jobist/client",
-  "version": "0.3.0-alpha.3",
   "private": true,
   "type": "module",
   "exports": {

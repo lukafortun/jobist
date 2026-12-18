@@ -139,6 +139,21 @@ pnpm dev                                        # API on :3000, web app on http:
 | `pnpm typecheck` | TypeScript in every package |
 | `pnpm build` | Builds every app |
 
+### Releases
+
+The server and the browser extension have separate versions, each released by pushing a tag on `main`:
+
+| | Version in | Tag | Publishes |
+| --- | --- | --- | --- |
+| Server: API, web app, migrations | `apps/api/package.json`, `apps/web/package.json`, and `appVersion` in `deploy/helm/jobist/Chart.yaml` | `v1.2.3` | Docker images, GitHub release |
+| Extension | `apps/extension/package.json` | `extension-v1.2.3` | GitHub release with the Chrome and Firefox builds |
+
+Change the version in a pull request, then tag the merged commit; a tag that does not match is refused. Packages in
+`packages/` are not published, so they have no version.
+
+Any extension may talk to any server: users update the two at different times. Keep the API compatible with released
+extensions: add fields and routes, do not rename or remove them.
+
 ### Project layout
 
 ```
