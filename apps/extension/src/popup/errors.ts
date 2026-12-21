@@ -8,6 +8,7 @@ export const describeError = (t: I18n['t'], error: unknown): string => {
   if (error instanceof ApiError) {
     if (error.code === 'invalid_credentials') return t('errors.invalidCredentials');
     if (error.code === 'too_many_requests') return t('errors.tooManyRequests');
+    if (error.code === 'revision_conflict') return t('errors.revisionConflict');
     return t('errors.server', { status: error.status, code: error.code });
   }
   if (error instanceof TypeError) return t('errors.unreachable');

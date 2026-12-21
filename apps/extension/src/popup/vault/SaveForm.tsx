@@ -1,5 +1,5 @@
 import { today } from '@jobist/client';
-import { APPLICATION_STATUSES, type ApplicationStatus } from '@jobist/shared';
+import type { ApplicationStatus } from '@jobist/shared';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useI18n } from '../../i18n';
 import { addApplication } from '../../lib/vault';
@@ -7,6 +7,7 @@ import type { Posting } from '@jobist/sites';
 import { Alert } from '../components/Alert';
 import { Field, TextArea } from '../components/Field';
 import { useAction } from '../useAction';
+import { StatusFields } from './StatusFields';
 
 interface Props {
   url: string;
@@ -90,25 +91,7 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
       <Field label={t('save.position')} required maxLength={200} value={position} onChange={setPosition} hint={missing(posting.position, position)} />
       <Field label={t('save.location')} maxLength={200} value={location} onChange={setLocation} hint={missing(posting.location, location)} />
       <Field label={t('save.salary')} maxLength={200} value={salary} onChange={setSalary} hint={missing(posting.salary, salary)} />
-      <label className="field">
-        {t('save.status')}
-        <select
-          className="input"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as ApplicationStatus);
-          }}
-        >
-          {APPLICATION_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {t(`statuses.${value}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {status !== 'saved' && (
-        <Field label={t('save.appliedAt')} type="date" max={today()} value={appliedAt} onChange={setTypedDate} />
-      )}
+      <StatusFields status={status} onStatus={setStatus} appliedAt={appliedAt} onAppliedAt={setTypedDate} />
       {posting.description ? (
         <p className="muted">{t('save.descriptionFound', { count: posting.description.length })}</p>
       ) : (

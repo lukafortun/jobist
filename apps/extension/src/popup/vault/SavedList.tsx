@@ -1,17 +1,17 @@
-import type { ApplicationContent } from '@jobist/shared';
+import type { DecryptedRow } from '@jobist/client';
 import { useI18n } from '../../i18n';
+import { SavedApplication } from './SavedApplication';
 
 /** The applications already saved for the current page. */
-export function SavedList({ saved }: { saved: ApplicationContent[] }) {
+export function SavedList({ saved, onUpdated }: { saved: DecryptedRow[]; onUpdated: (row: DecryptedRow) => void }) {
   const { t } = useI18n();
   return (
-    <div className="saved" role="status">
-      <strong>{t('vault.alreadySaved')}</strong>
+    <div className="saved stack">
+      <strong role="status">{t('vault.alreadySaved')}</strong>
       <ul>
-        {saved.map((application, i) => (
-          <li key={i}>
-            {application.company} — {application.position}{' '}
-            <span className="pill">{t(`statuses.${application.status}`)}</span>
+        {saved.map((row) => (
+          <li key={row.application.id}>
+            <SavedApplication row={row} onUpdated={onUpdated} />
           </li>
         ))}
       </ul>

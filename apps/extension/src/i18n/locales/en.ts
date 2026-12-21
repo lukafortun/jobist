@@ -37,6 +37,7 @@ export const en = {
     noPosting: 'Open a job posting to save it.',
     reading: 'Reading the page…',
     alreadySaved: 'Already in your vault',
+    saveAnother: 'Save another application for this page',
   },
 
   save: {
@@ -58,6 +59,13 @@ export const en = {
     again: 'Save again',
     busy: 'Saving…',
     done: 'Saved to your vault.',
+  },
+
+  update: {
+    submit: 'Update',
+    busy: 'Updating…',
+    done: 'Updated.',
+    newerVersion: 'Saved by a newer version of Jobist: update the extension to edit it.',
   },
 
   statuses: {
@@ -86,6 +94,7 @@ export const en = {
     },
     invalidCredentials: 'Incorrect email or password.',
     tooManyRequests: 'Too many attempts. Wait a minute and try again.',
+    revisionConflict: 'This application was changed elsewhere. Close and reopen the extension to get the latest version.',
     server: 'Server error ({status} {code}).',
     unreachable: 'Server unreachable.',
     unexpected: 'Unexpected error.',
