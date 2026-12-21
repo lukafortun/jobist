@@ -1,9 +1,14 @@
 /*
- * Jobist theme: palette (Figma variables), typography, base resets, buttons and logo. Applied with the `theme` class
- * on a page root (landing, auth screens), so screens not yet designed keep the browser defaults.
+ * Jobist theme: palette (Figma variables), light and dark colors, typography, base resets, buttons and logo. Applied
+ * with the `theme` class on a page root.
  */
 
-.theme {
+/* Light or dark like the system, unless the user picked one in the settings (lib/theme.ts). */
+:root {
+  color-scheme: light dark;
+
+  /* The brand's palette, the same in both modes. For what does not change with the mode: orange, the text on it, and
+     the text of the dark panels. Everything else uses the roles below. */
   --cream: #f4f0ea;
   --beige: #c4b8a8;
   --beige-tint: #e4ddd3;
@@ -13,13 +18,50 @@
   --ink: #2f2520;
   --danger: #8a3d14;
 
+  /* Backgrounds: the page, cards on it, what floats above it (dialogs, menus), and tinted areas. */
+  --page: light-dark(var(--cream), #1e1713);
+  --surface: light-dark(color-mix(in srgb, #fff 45%, var(--cream)), #29201b);
+  --raised: light-dark(var(--cream), #29201b);
+  --fill: light-dark(var(--beige-tint), #382c26);
+
+  --text: light-dark(var(--brown), #dcd2c5);
+  --text-strong: light-dark(var(--ink), var(--cream));
+  --danger-text: light-dark(var(--danger), #f0937c);
+
+  --border: light-dark(var(--beige), #6b5a50);
+  --line: light-dark(var(--beige-tint), #3d312a);
+
+  /* Selected or strong elements, in the opposite tone of the page. */
+  --inverse: light-dark(var(--brown), var(--beige));
+  --on-inverse: light-dark(var(--cream), var(--ink));
+
+  /* Panels that are dark in both modes: sidebar, landing banner, recovery key. */
+  --panel: light-dark(var(--brown), var(--ink));
+  --panel-inset: light-dark(var(--ink), #17110e);
+
+  /* Neutral bars of the charts. */
+  --bar: light-dark(var(--beige), #857266);
+  --shadow: light-dark(var(--ink), #000);
+
+  background: var(--page);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+.theme {
   /* Side padding, from 20px at 390px (Figma "Accueil - Mobile") to 80px at 1440px (Figma "Accueil"), linearly in
      between. Past 1440px, content stays centered at 1280px. */
   --gutter: max(clamp(20px, 5.714vw - 2.29px, 80px), calc((100% - 1280px) / 2));
 
   min-height: 100vh;
-  background: var(--cream);
-  color: var(--brown);
+  background: var(--page);
+  color: var(--text);
   font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -101,20 +143,20 @@ body:has(.theme) {
 .btn-secondary {
   /* Same outer size as the primary button: the 1.5px border is taken from the padding. */
   padding: calc(0.875em - 1.5px) calc(1.5em - 1.5px);
-  border: 1.5px solid var(--brown);
+  border: 1.5px solid var(--text);
   background: transparent;
-  color: var(--brown);
+  color: var(--text);
 }
 
 .btn-secondary:hover,
 .btn-secondary:disabled:hover {
-  background: var(--brown);
-  color: var(--cream);
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 
 .btn-secondary:disabled:hover {
   background: transparent;
-  color: var(--brown);
+  color: var(--text);
 }
 
 /* Logo: mark + name, links to the landing page. */

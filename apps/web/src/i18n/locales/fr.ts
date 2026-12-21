@@ -187,6 +187,7 @@ export const fr: PartialMessages<Messages> = {
     preferences: 'Préférences',
     minutes: { one: '{count} minute', other: '{count} minutes' },
     hours: { one: '{count} heure', other: '{count} heures' },
+    theme: { label: 'Thème', system: 'Système', light: 'Clair', dark: 'Sombre' },
     autoLock: {
       label: 'Verrouillage automatique',
       hint: 'Le coffre se verrouille tout seul après cette durée sans utilisation, dans ce navigateur.',
@@ -388,7 +389,7 @@ export const fr: PartialMessages<Messages> = {
     },
     browser: {
       title: 'Dans votre navigateur',
-      text: 'Le site utilise un seul cookie, pour vous garder connecté. Il conserve aussi dans votre navigateur votre langue, votre délai de verrouillage automatique et, tant que le coffre est déverrouillé, votre clé de données, effacée quand vous le verrouillez ou fermez l’onglet. Aucun pistage, aucune publicité, aucune mesure d’audience.',
+      text: 'Le site utilise un seul cookie, pour vous garder connecté. Il conserve aussi dans votre navigateur votre langue, votre thème, votre délai de verrouillage automatique et, tant que le coffre est déverrouillé, votre clé de données, effacée quand vous le verrouillez ou fermez l’onglet. Aucun pistage, aucune publicité, aucune mesure d’audience.',
     },
     providers: {
       title: 'Prestataires de jobist.org',

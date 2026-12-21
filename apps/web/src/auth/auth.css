@@ -24,7 +24,7 @@
   width: min(100%, 440px);
   padding: clamp(24px, 3.33vw, 40px);
   border-radius: 24px;
-  background: var(--beige-tint);
+  background: var(--fill);
 }
 
 .auth-form {
@@ -98,7 +98,7 @@
 }
 
 .auth-rules li[data-state='unmet'] {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: 500;
 }
 
@@ -133,7 +133,7 @@
   margin: 0;
   padding: 16px 18px 18px;
   border-radius: 16px;
-  background: var(--ink);
+  background: var(--panel-inset);
 }
 
 .auth-key figcaption {
@@ -205,8 +205,8 @@
 }
 
 .auth-badge-failed {
-  background: var(--brown);
-  color: var(--cream);
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 
 .auth-loading {

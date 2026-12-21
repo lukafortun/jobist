@@ -16,10 +16,10 @@
 .input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid var(--beige);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--page);
+  color: var(--text-strong);
   font: inherit;
   font-size: 1rem;
   transition:
@@ -28,7 +28,7 @@
 }
 
 .input:hover {
-  border-color: var(--brown);
+  border-color: var(--text);
 }
 
 .theme .input:focus-visible {
@@ -64,24 +64,24 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--brown);
+  color: var(--text);
   cursor: pointer;
   transform: translateY(-50%);
 }
 
 .password-toggle:hover {
-  background: var(--beige-tint);
+  background: var(--fill);
 }
 
 /* Invalid fields and their messages */
 
 .input[aria-invalid='true'] {
-  border-color: var(--danger);
+  border-color: var(--danger-text);
 }
 
 .theme .input[aria-invalid='true']:focus-visible {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+  border-color: var(--danger-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-text) 25%, transparent);
 }
 
 /* Always in the page (so screen readers announce changes), takes no room while empty. */
@@ -99,11 +99,11 @@
 }
 
 .field-message[data-tone='error'] {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .field-message[data-tone='success'] {
-  color: var(--brown);
+  color: var(--text);
 }
 
 .field-message[data-tone='success']::before {
@@ -117,8 +117,8 @@
 .alert {
   padding: 12px 14px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--orange) 18%, var(--cream));
-  color: var(--danger);
+  background: color-mix(in srgb, var(--orange) 18%, var(--page));
+  color: var(--danger-text);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.45;
@@ -130,7 +130,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--brown);
+  color: var(--text);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;

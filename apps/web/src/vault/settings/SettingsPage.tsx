@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n';
 import { LanguageSelect } from '../../LanguageSelect';
 import type { ApplicationRow } from '../../lib/applications';
 import { AUTO_LOCK_DELAYS, getAutoLock, setAutoLock, type AutoLockDelay } from '../../lib/auto-lock';
+import { getTheme, setTheme, THEMES } from '../../lib/theme';
 import { Listbox } from '../../Listbox';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { toCsv } from './csv';
@@ -64,6 +65,9 @@ export function SettingsPage({
           <Row label={t('common.language')}>
             <LanguageSelect />
           </Row>
+          <Row label={t('settings.theme.label')}>
+            <ThemeSelect />
+          </Row>
           <Row label={t('settings.autoLock.label')} hint={t('settings.autoLock.hint')}>
             <AutoLockSelect />
           </Row>
@@ -117,6 +121,26 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2>{title}</h2>
       {children}
     </section>
+  );
+}
+
+function ThemeSelect() {
+  const { t } = useI18n();
+  const [theme, setChosen] = useState(getTheme);
+  return (
+    <Listbox
+      value={theme}
+      options={THEMES}
+      onChange={(next) => {
+        setTheme(next);
+        setChosen(next);
+      }}
+      label={t('settings.theme.label')}
+      renderValue={(value) => t(`settings.theme.${value}`)}
+      renderOption={(value) => t(`settings.theme.${value}`)}
+      align="end"
+      triggerClassName="language-select-trigger"
+    />
   );
 }
 

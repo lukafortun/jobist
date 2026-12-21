@@ -2,9 +2,9 @@
 
 .language-select-trigger {
   padding: 6px 10px 6px 12px;
-  border: 1px solid var(--beige, #c4b8a8);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  color: var(--brown, #54453e);
+  color: var(--text);
   font-size: 14px;
   font-weight: 500;
   transition: border-color 0.15s;
@@ -12,5 +12,5 @@
 
 .language-select-trigger:hover,
 .language-select-trigger[aria-expanded='true'] {
-  border-color: var(--brown, #54453e);
+  border-color: var(--text);
 }
