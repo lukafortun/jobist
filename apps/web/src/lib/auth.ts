@@ -16,7 +16,7 @@ export {
   type Session,
 } from '@jobist/client';
 
-export const register = (email: string, password: string) => client.register(api, email, password);
+export const register = (email: string, password: string, locale: string) => client.register(api, email, password, locale);
 export const verifyEmail = (token: string) => client.verifyEmail(api, token);
 export const fetchMe = (): Promise<Me> => client.fetchMe(api);
 export const login = (email: string, password: string) => client.login(api, email, password);

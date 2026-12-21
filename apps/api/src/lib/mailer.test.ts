@@ -37,6 +37,7 @@ describe("createSmtpMailer", () => {
   it("sends both versions with the logo inside, and refuses Mailjet's tracking", async () => {
     const mail = renderMail({
       to: "ada@example.com",
+      locale: "en",
       subject: "Hello",
       title: "Title",
       intro: [],

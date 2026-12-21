@@ -13,6 +13,7 @@ import type { Db } from "../../db/client";
 import { deviceTokens, keyWraps, pendingRegistrations, recoveryTokens, sessions, users } from "../../db/schema";
 import { hashSecret, hashToken, newToken, verifySecret } from "../../lib/crypto";
 import { HttpError } from "../../lib/http-error";
+import { toMailLocale } from "../../lib/mail/locale";
 import type { Mail, Mailer } from "../../lib/mailer";
 import { logger } from "../../logger";
 import { alreadyRegisteredMail, verificationMail } from "./auth.mails";
@@ -127,6 +128,7 @@ export class AuthService {
    * - **with email**: answers {@link VerificationSentResponse} (202) in every case, so the response does not reveal
    *   whether the email already has an account. If it is free, the registration is kept pending and a verification
    *   link is sent ({@link verifyEmail} creates the account). If it is taken, its owner is warned by email instead.
+   *   The email is in the language of the request (`locale`).
    *
    * The very first account becomes admin, and is accepted even when registration is closed.
    *
@@ -147,8 +149,9 @@ export class AuthService {
     if (!this.config.registrationOpen && (await this.db.$count(users)) > 0) {
       throw new HttpError(403, "registration_closed");
     }
+    const locale = toMailLocale(req.locale);
     if (await this.findUser(account.email)) {
-      this.sendInBackground(alreadyRegisteredMail(account.email, this.config.mail.publicUrl));
+      this.sendInBackground(alreadyRegisteredMail(account.email, this.config.mail.publicUrl, locale));
       return { verificationSent: true };
     }
 
@@ -167,7 +170,7 @@ export class AuthService {
         expires_at: expiresAt,
       });
     });
-    this.sendInBackground(verificationMail(account.email, this.config.mail.publicUrl, token.toString("hex")));
+    this.sendInBackground(verificationMail(account.email, this.config.mail.publicUrl, locale, token.toString("hex")));
     return { verificationSent: true };
   }
 

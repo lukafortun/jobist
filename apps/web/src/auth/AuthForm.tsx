@@ -35,7 +35,7 @@ type RuleState = 'met' | 'unmet' | 'pending';
  * longer become a match. Submitting with a problem shows every message and focuses the first wrong field.
  */
 export function AuthForm(props: AuthFormProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const ids = useId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,7 +87,7 @@ export function AuthForm(props: AuthFormProps) {
     setBusy(true);
     try {
       await nextFrame();
-      if (props.mode === 'register') props.onRegistered(await register(email.trim(), password), email.trim());
+      if (props.mode === 'register') props.onRegistered(await register(email.trim(), password, locale), email.trim());
       else props.onDone(await login(email, password));
     } catch (e) {
       setError(describeError(t, e));

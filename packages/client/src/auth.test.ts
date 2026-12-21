@@ -11,7 +11,7 @@ const api = createApi({ baseUrl: '/api' });
 const fromB64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
 interface Wrap { wrappedKey: string; iv: string; kdfSalt?: string; kdfParams?: unknown }
-interface Account { userId: string; email: string; authKey: string; recoveryAuthKey: string; wraps: { password: Wrap; recovery: Wrap } }
+interface Account { userId: string; email: string; authKey: string; recoveryAuthKey: string; wraps: { password: Wrap; recovery: Wrap }; locale: string }
 
 /** In-memory fake of the /auth endpoints, with weak Argon2 parameters to keep the tests fast. */
 const fakeServer = () => {
@@ -69,7 +69,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 /** Registers on a server without email verification: the account is created and logged in. */
 const registerCreated = async (email: string, password: string) => {
-  const result = await register(api, email, password);
+  const result = await register(api, email, password, 'en');
   if (result.kind !== 'created') throw new Error(`expected a created account, got ${result.kind}`);
   return result;
 };
@@ -97,16 +97,17 @@ describe('register', () => {
 
   it('does not log in when the server sends a verification email', async () => {
     server.verificationOn = true;
-    const result = await register(api, 'a@example.com', 'correct horse battery');
+    const result = await register(api, 'a@example.com', 'correct horse battery', 'fr');
 
     expect(result.kind).toBe('verification-sent');
+    expect(server.accounts.get('a@example.com')?.locale).toBe('fr');
     expect(parseRecoveryKey(result.recoveryKey)).not.toBeNull();
     expect(server.fetch.mock.calls.map(([url]) => url)).not.toContain('/api/auth/login');
   });
 
   it('reports an existing account', async () => {
-    await register(api, 'a@example.com', 'correct horse battery');
-    await expect(register(api, 'a@example.com', 'other password!')).rejects.toEqual(new ApiError(409, 'account_exists'));
+    await register(api, 'a@example.com', 'correct horse battery', 'en');
+    await expect(register(api, 'a@example.com', 'other password!', 'en')).rejects.toEqual(new ApiError(409, 'account_exists'));
   });
 });
 
@@ -118,7 +119,7 @@ describe('login', () => {
   });
 
   it('rejects a wrong password', async () => {
-    await register(api, 'a@example.com', 'correct horse battery');
+    await register(api, 'a@example.com', 'correct horse battery', 'en');
     await expect(login(api, 'a@example.com', 'wrong password!!')).rejects.toMatchObject({ code: 'invalid_credentials' });
   });
 });
@@ -156,7 +157,7 @@ describe('recovery key format', () => {
 
 describe('deleteAccount', () => {
   it('needs the password again, and never sends it', async () => {
-    await register(api, 'ada@example.com', 'correct horse');
+    await register(api, 'ada@example.com', 'correct horse', 'en');
     await expect(deleteAccount(api, 'ada@example.com', 'wrong')).rejects.toBeInstanceOf(WrongPasswordError);
     expect(server.accounts.size).toBe(1);
 

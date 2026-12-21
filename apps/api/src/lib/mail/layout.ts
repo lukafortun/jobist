@@ -7,6 +7,7 @@
  * @module
  */
 import type { Mail } from "../mailer";
+import type { MailLocale } from "./locale";
 
 /** Identifies the logo among the parts of the email: the mailer attaches it under this name. */
 export const LOGO_CID = "logo@jobist";
@@ -14,6 +15,8 @@ export const LOGO_CID = "logo@jobist";
 /** What an email says. Written once, rendered both as HTML and as plain text. */
 export interface MailContent {
   to: string;
+  /** Language of the texts below, and of the few the layout adds. */
+  locale: MailLocale;
   subject: string;
   /** Heading of the message, shorter than the subject. */
   title: string;
@@ -25,6 +28,16 @@ export interface MailContent {
   /** Address of the server that sends the email, shown at the bottom. */
   publicUrl: string;
 }
+
+/** What the layout itself says, around the content. */
+const TEXTS: Record<MailLocale, { buttonHelp: string; sentBy: string; colon: string }> = {
+  en: { buttonHelp: "Button not working? Copy this link into your browser:", sentBy: "Sent by", colon: ":" },
+  fr: {
+    buttonHelp: "Le bouton ne fonctionne pas\u00a0? Copiez ce lien dans votre navigateur\u00a0:",
+    sentBy: "Envoyé par",
+    colon: "\u00a0:",
+  },
+};
 
 const CREAM = "#f4f0ea";
 const BEIGE_TINT = "#e4ddd3";
@@ -38,11 +51,11 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => ENTITIES
 
 const paragraph = (text: string, style: string) => `<p style="margin:0 0 16px;${FONT};${style}">${escapeHtml(text)}</p>`;
 
-const renderHtml = ({ subject, title, intro, action, notes, publicUrl }: MailContent): string => {
+const renderHtml = ({ locale, subject, title, intro, action, notes, publicUrl }: MailContent): string => {
   const url = escapeHtml(action.url);
   const site = escapeHtml(publicUrl);
   return `<!doctype html>
-<html lang="en">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -67,12 +80,12 @@ ${intro.map((text) => paragraph(text, `font-size:16px;line-height:1.55;color:${B
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
 <td bgcolor="${ORANGE}" style="border-radius:12px;background-color:${ORANGE}"><a href="${url}" style="display:inline-block;padding:14px 24px;${FONT};font-size:16px;font-weight:600;color:${INK};text-decoration:none">${escapeHtml(action.label)}</a></td>
 </tr></table>
-<p style="margin:0 0 24px;${FONT};font-size:13px;line-height:1.5;color:${BROWN}">Button not working? Copy this link into your browser:<br><a href="${url}" style="color:${BROWN};word-break:break-all">${url}</a></p>
+<p style="margin:0 0 24px;${FONT};font-size:13px;line-height:1.5;color:${BROWN}">${TEXTS[locale].buttonHelp}<br><a href="${url}" style="color:${BROWN};word-break:break-all">${url}</a></p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-top:16px;border-top:1px solid ${BEIGE_TINT}">
 ${notes.map((text) => paragraph(text, `font-size:14px;line-height:1.5;color:${BROWN}`)).join("\n")}
 </td></tr></table>
 </td></tr>
-<tr><td align="center" style="padding:20px 0 0;${FONT};font-size:13px;color:${BROWN}">Sent by <a href="${site}" style="color:${BROWN}">${site.replace(/^https?:\/\//, "")}</a></td></tr>
+<tr><td align="center" style="padding:20px 0 0;${FONT};font-size:13px;color:${BROWN}">${TEXTS[locale].sentBy} <a href="${site}" style="color:${BROWN}">${site.replace(/^https?:\/\//, "")}</a></td></tr>
 </table>
 </td></tr>
 </table>
@@ -81,8 +94,8 @@ ${notes.map((text) => paragraph(text, `font-size:14px;line-height:1.5;color:${BR
 `;
 };
 
-const renderText = ({ title, intro, action, notes, publicUrl }: MailContent): string =>
-  [title, ...intro, `${action.label}:\n${action.url}`, ...notes, `-- \nJobist, ${publicUrl}`].join("\n\n");
+const renderText = ({ locale, title, intro, action, notes, publicUrl }: MailContent): string =>
+  [title, ...intro, `${action.label}${TEXTS[locale].colon}\n${action.url}`, ...notes, `-- \nJobist, ${publicUrl}`].join("\n\n");
 
 /** The email to send: its content as HTML, and as plain text for the clients that prefer it. */
 export const renderMail = (content: MailContent): Mail => ({
