@@ -389,7 +389,7 @@ export const en = {
       reads:
         'The extension reads the page of the current tab only when you open it or use its shortcut, to fill in the posting. It reads nothing in the background, and has no access to any site until you ask it to save a posting.',
       sends:
-        'It only sends data to the Jobist server you chose, encrypted like the rest of your applications. On your device, it keeps the address of that server, a device token, and, while unlocked, your data key, which is erased when you lock it or close the browser.',
+        'It only sends data to the Jobist server you chose, encrypted like the rest of your applications. On your device, it keeps the address of that server, a device token, your theme and, while unlocked, your data key, which is erased when you lock it or close the browser.',
     },
     browser: {
       title: 'In your browser',

@@ -30,6 +30,7 @@ import {
   setUnlocked,
   type Device,
 } from './storage';
+import { unwatchSite, watchSite } from './theme';
 
 /** The API of a server, before logging in (no credential), or as this device (its token, never cookies). */
 const serverApi = (serverUrl: string, deviceToken?: string) =>
@@ -129,6 +130,7 @@ const checkAndSaveServer = async (serverUrl: string) => {
     throw e;
   }
   await setServerUrl(serverUrl);
+  await watchSite(originPattern(serverUrl));
   await ext.storage.local.remove('pendingServerUrl');
 };
 
@@ -146,6 +148,7 @@ const finishPendingConnection = async () => {
 /** Forgets the server (and any device of it), to connect to another one. */
 export async function disconnect(): Promise<void> {
   await logout();
+  await unwatchSite();
   await ext.storage.local.remove('serverUrl');
 }
 

@@ -385,7 +385,7 @@ export const fr: PartialMessages<Messages> = {
       reads:
         'L’extension ne lit la page de l’onglet en cours que lorsque vous l’ouvrez ou utilisez son raccourci, pour préremplir l’annonce. Elle ne lit rien en arrière-plan, et n’a accès à aucun site tant que vous ne lui demandez pas d’enregistrer une annonce.',
       sends:
-        'Elle n’envoie des données qu’au serveur Jobist que vous avez choisi, chiffrées comme le reste de vos candidatures. Sur votre appareil, elle conserve l’adresse de ce serveur, un jeton d’appareil et, tant qu’elle est déverrouillée, votre clé de données, effacée quand vous la verrouillez ou fermez le navigateur.',
+        'Elle n’envoie des données qu’au serveur Jobist que vous avez choisi, chiffrées comme le reste de vos candidatures. Sur votre appareil, elle conserve l’adresse de ce serveur, un jeton d’appareil, votre thème et, tant qu’elle est déverrouillée, votre clé de données, effacée quand vous la verrouillez ou fermez le navigateur.',
     },
     browser: {
       title: 'Dans votre navigateur',

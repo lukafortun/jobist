@@ -13,6 +13,11 @@ export const fr: PartialMessages<Messages> = {
     derivingKeys: 'Dérivation des clés…',
   },
 
+  theme: {
+    toDark: 'Passer en mode sombre',
+    toLight: 'Passer en mode clair',
+  },
+
   connect: {
     title: 'Connectez-vous à votre Jobist',
     text: 'L’adresse de votre serveur Jobist : jobist.org, ou le vôtre. L’extension n’obtient l’accès qu’à ce site.',

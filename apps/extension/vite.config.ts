@@ -26,9 +26,9 @@ export default defineConfig(({ mode }) => {
       outDir: `dist/${browser}`,
       emptyOutDir: true,
       rollupOptions: {
-        input: { popup: 'popup.html', background: 'src/background.ts' },
-        // The manifest names the background script: no hash.
-        output: { entryFileNames: ({ name }) => (name === 'background' ? '[name].js' : 'assets/[name]-[hash].js') },
+        input: { popup: 'popup.html', background: 'src/background.ts', 'site-theme': 'src/site-theme.ts' },
+        // The manifest names the background script, and lib/theme.ts the one that runs on the site: no hash.
+        output: { entryFileNames: ({ name }) => (name === 'popup' ? 'assets/[name]-[hash].js' : '[name].js') },
       },
     },
     test: {

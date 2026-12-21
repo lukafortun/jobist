@@ -3,7 +3,7 @@
  *
  * - `storage.local` (on disk, kept across restarts): the server's address, and the device token. The token opens the
  *   account's encrypted data only: without the password, it does not give access to their content. Logging out
- *   revokes it on the server.
+ *   revokes it on the server. The theme is there too (theme.ts).
  * - `storage.session` (in memory only, gone when the browser closes): the data key, in clear, while the vault is
  *   unlocked. Like the web app, it locks itself after IDLE_TIMEOUT_MS without use. Content scripts cannot read either.
  */
