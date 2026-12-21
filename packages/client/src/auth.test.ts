@@ -3,7 +3,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { unwrapDek, deriveAccountKeys } from '@jobist/crypto';
 import { ApiError, createApi } from './api';
-import { deleteAccount, formatRecoveryKey, login, parseRecoveryKey, register, unlock, WrongPasswordError, type Me } from './auth';
+import {
+  changePassword,
+  deleteAccount,
+  formatRecoveryKey,
+  login,
+  parseRecoveryKey,
+  recover,
+  register,
+  unlock,
+  WrongPasswordError,
+  WrongRecoveryKeyError,
+  type Me,
+} from './auth';
 
 // The web app's API: the fake server answers on /api.
 const api = createApi({ baseUrl: '/api' });
@@ -24,7 +36,7 @@ const fakeServer = () => {
 
   const fetch = vi.fn((url: string, init: RequestInit) => Promise.resolve(handle(url, init)));
   const handle = (url: string, init: RequestInit) => {
-    const body = JSON.parse(init.body as string) as Record<string, string>;
+    const body = JSON.parse((init.body as string | undefined) ?? '{}') as Record<string, string>;
     const account = accounts.get(body.email ?? '');
     switch (url) {
       case '/api/auth/prelogin':
@@ -35,6 +47,26 @@ const fakeServer = () => {
         accounts.set(a.email, a);
         if (state.verificationOn) return json(202, { verificationSent: true });
         return json(201, { userId: a.userId, isAdmin: accounts.size === 1 });
+      }
+      // One account at a time in these tests: the session is the only one's.
+      case '/api/auth/me': {
+        const [a] = accounts.values();
+        return json(200, { userId: a!.userId, email: a!.email, isAdmin: true, dekVersion: 1, wrap: a!.wraps.password });
+      }
+      case '/api/auth/change-password': {
+        const [a] = accounts.values();
+        if (a!.authKey !== body.authKey) return json(401, { message: 'invalid_credentials' });
+        a!.authKey = body.newAuthKey!;
+        a!.wraps.password = body.wrap as unknown as Wrap;
+        return new Response(null, { status: 204 });
+      }
+      case '/api/auth/recovery':
+        if (!account || account.recoveryAuthKey !== body.recoveryAuthKey) return json(401, { message: 'invalid_credentials' });
+        return json(200, { recoveryToken: 'token', dekVersion: 1, wrap: account.wraps.recovery });
+      case '/api/auth/recovery/complete': {
+        const [a] = accounts.values();
+        Object.assign(a!, { authKey: body.authKey, recoveryAuthKey: body.recoveryAuthKey, wraps: body.wraps });
+        return new Response(null, { status: 204 });
       }
       case '/api/auth/delete-account': {
         const owner = [...accounts.values()].find((a) => a.authKey === body.authKey);
@@ -152,6 +184,48 @@ describe('recovery key format', () => {
     expect(text).toMatch(/^([0-9a-f]{4}-){15}[0-9a-f]{4}$/);
     expect(parseRecoveryKey(text.toUpperCase().replaceAll('-', ' '))).toEqual(key);
     expect(parseRecoveryKey('abcd')).toBeNull();
+  });
+});
+
+describe('changePassword', () => {
+  it('keeps the data key and the recovery key, and only the new password works', async () => {
+    const { session, recoveryKey } = await registerCreated('a@example.com', 'correct horse battery');
+    await changePassword(api, 'correct horse battery', 'new password!');
+
+    expect((await login(api, 'a@example.com', 'new password!')).dek).toEqual(session.dek);
+    await expect(login(api, 'a@example.com', 'correct horse battery')).rejects.toMatchObject({ code: 'invalid_credentials' });
+    await recover(api, 'a@example.com', parseRecoveryKey(recoveryKey)!, 'third password!');
+    expect((await login(api, 'a@example.com', 'third password!')).dek).toEqual(session.dek);
+  });
+
+  it('changes nothing with a wrong password', async () => {
+    await registerCreated('a@example.com', 'correct horse battery');
+    await expect(changePassword(api, 'wrong', 'new password!')).rejects.toBeInstanceOf(WrongPasswordError);
+    expect(server.fetch.mock.calls.map(([url]) => url)).not.toContain('/api/auth/change-password');
+  });
+});
+
+describe('recover', () => {
+  it('unlocks the same data with a new password, and replaces the recovery key', async () => {
+    const registered = await registerCreated('a@example.com', 'correct horse battery');
+    const old = parseRecoveryKey(registered.recoveryKey)!;
+    const { recoveryKey } = await recover(api, 'a@example.com', old, 'new password!');
+
+    expect((await login(api, 'a@example.com', 'new password!')).dek).toEqual(registered.session.dek);
+    expect(recoveryKey).not.toBe(registered.recoveryKey);
+    await expect(recover(api, 'a@example.com', old, 'again!')).rejects.toBeInstanceOf(WrongRecoveryKeyError);
+    await recover(api, 'a@example.com', parseRecoveryKey(recoveryKey)!, 'again!');
+    expect((await login(api, 'a@example.com', 'again!')).dek).toEqual(registered.session.dek);
+
+    // Neither the passwords nor the recovery keys ever reach the server.
+    const sent = JSON.stringify(server.fetch.mock.calls);
+    for (const secret of ['new password!', registered.recoveryKey, btoa(String.fromCharCode(...old))]) expect(sent).not.toContain(secret);
+  });
+
+  it('refuses the key of another account', async () => {
+    await registerCreated('a@example.com', 'correct horse battery');
+    const other = crypto.getRandomValues(new Uint8Array(32));
+    await expect(recover(api, 'a@example.com', other, 'new password!')).rejects.toBeInstanceOf(WrongRecoveryKeyError);
   });
 });
 

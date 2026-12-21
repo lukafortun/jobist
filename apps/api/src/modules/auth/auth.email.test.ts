@@ -209,6 +209,34 @@ describe("POST /auth/verify-email", () => {
   });
 });
 
+describe("POST /auth/forgot-password", () => {
+  it("emails the owner of the account, in their language, without any secret", async () => {
+    const server = app();
+    const { email } = await registerVerified(server);
+    mails = [];
+
+    const res = await request(server).post("/auth/forgot-password").send({ email: email.toUpperCase(), locale: "fr" }).expect(200);
+    expect(res.body).toEqual({ emailEnabled: true });
+    await waitForMails(1);
+    expect(mails[0]).toMatchObject({ to: email, subject: "Choisissez un nouveau mot de passe Jobist" });
+    expect(mails[0]?.text).toContain(`https://jobist.example/recover#email=${encodeURIComponent(email)}\n`);
+  });
+
+  it("answers the same for an unknown address, and sends nothing", async () => {
+    const server = app();
+    const res = await request(server).post("/auth/forgot-password").send({ email: "ghost@example.com" }).expect(200);
+    expect(res.body).toEqual({ emailEnabled: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mails).toHaveLength(0);
+  });
+
+  it("says so when the server sends no email", async () => {
+    const withoutMail = buildApp({ db, config: { ...config, mail: null }, logRequests: false });
+    const res = await request(withoutMail).post("/auth/forgot-password").send({ email: "a@example.com" }).expect(200);
+    expect(res.body).toEqual({ emailEnabled: false });
+  });
+});
+
 describe("GET /config", () => {
   it("tells clients whether email verification is on", async () => {
     expect((await request(app()).get("/config")).body).toMatchObject({ emailVerification: true });

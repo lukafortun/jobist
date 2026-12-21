@@ -8,8 +8,10 @@ import { Router, type RequestHandler } from "express";
 import { validateBody } from "../../lib/validate";
 import { bearerToken, requireAuth, SESSION_COOKIE, sessionCookieOptions, sessionToken } from "./auth.middleware";
 import {
+  ChangePasswordRequest,
   DeleteAccountRequest,
   DeviceLoginRequest,
+  ForgotPasswordRequest,
   LoginRequest,
   PreloginRequest,
   RecoveryCompleteRequest,
@@ -39,9 +41,11 @@ export interface AuthRoutesOptions {
  * - `POST /verify-email`: creates a pending account from the token of its link (201).
  * - `POST /login`: sets the `session` cookie and returns the password wrap.
  * - `POST /device-login`: for the browser extension: returns a device token (201) and the password wrap.
+ * - `POST /forgot-password`: emails how to recover the account, if there is one (same answer if not).
  * - `POST /recovery`: returns a recovery token and the recovery wrap.
  * - `POST /recovery/complete`: replaces keys and wraps, revokes every session (204).
  * - `GET /me`: account of the current session or device and its password wrap (401 without one).
+ * - `POST /change-password`: replaces the password, with the current one again; logs out everything else (204).
  * - `POST /delete-account`: deletes the account and everything it owns, with its password again (204).
  * - `POST /logout`: revokes the device token of the request, or deletes its session and clears the cookie (204).
  */
@@ -72,6 +76,10 @@ export const authRoutes = ({ service, secureCookies, limit = (_req, _res, next) 
     res.status(201).json(await service.deviceLogin(req.body.email, req.body.authKey, req.body.deviceName));
   });
 
+  router.post("/forgot-password", limit, validateBody(ForgotPasswordRequest), (req, res) => {
+    res.json(service.forgotPassword(req.body.email, req.body.locale));
+  });
+
   router.post("/recovery", limit, validateBody(RecoveryRequest), async (req, res) => {
     res.json(await service.startRecovery(req.body.email, req.body.recoveryAuthKey));
   });
@@ -83,6 +91,12 @@ export const authRoutes = ({ service, secureCookies, limit = (_req, _res, next) 
 
   router.get("/me", requireAuth(service), async (_req, res) => {
     res.json(await service.me(res.locals.auth));
+  });
+
+  router.post("/change-password", limit, requireAuth(service), validateBody(ChangePasswordRequest), async (req, res) => {
+    const current = sessionToken(req.cookies as Record<string, unknown> | undefined);
+    await service.changePassword(res.locals.auth, req.body, current);
+    res.status(204).end();
   });
 
   router.post("/delete-account", limit, requireAuth(service), validateBody(DeleteAccountRequest), async (req, res) => {

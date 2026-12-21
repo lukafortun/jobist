@@ -15,6 +15,7 @@ export const en = {
   errors: {
     invalidCredentials: 'Incorrect email or password.',
     wrongPassword: 'Incorrect password.',
+    wrongRecoveryKey: 'This recovery key is not the one of this account. Check the email and the key.',
     accountExists: 'An account already exists with this email.',
     registrationClosed: 'Registration is closed on this instance.',
     tooManyRequests: 'Too many attempts. Wait a minute and try again.',
@@ -102,7 +103,9 @@ export const en = {
       met: 'met',
       unmet: 'not met',
     },
+    newPassword: 'New password',
     confirmPassword: 'Confirm password',
+    backToLogin: 'Back to login',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     passwordMismatch: 'Passwords do not match.',
@@ -123,6 +126,23 @@ export const en = {
     checkEmail: {
       title: 'Check your inbox',
       text: 'We sent a link to {email}. Open it to activate your account. (If this address already has an account, you will get an email saying so instead.)',
+    },
+    forgot: {
+      link: 'Forgot your password?',
+      title: 'Forgot your password?',
+      text: 'Enter your email address: we will send you how to choose a new one.',
+      needKey: 'You will need your recovery key, shown when you signed up. Your data is encrypted: without this key, nobody can get it back.',
+      submit: 'Send the email',
+      sentTitle: 'Check your inbox',
+      sentText: 'If {email} has an account, an email explains how to choose a new password.',
+    },
+    recover: {
+      title: 'Choose a new password',
+      text: 'Your recovery key unlocks your data. Your browsers and extensions will be logged out.',
+      malformedKey: 'A recovery key has 64 characters: digits, and letters from a to f.',
+      submit: 'Change the password',
+      doneTitle: 'Password changed',
+      doneText: 'Here is your new recovery key: the one you just used no longer works. Write it down somewhere safe: it will never be shown again, and no one can retrieve it for you.',
     },
     emailVerified: {
       title: 'Email confirmed',
@@ -158,6 +178,16 @@ export const en = {
 
   settings: {
     account: 'Account',
+    password: {
+      hint: 'Changing it logs out your other browsers and your extensions. Your recovery key stays the same.',
+      open: 'Change…',
+      title: 'Change your password',
+      text: 'Your other browsers and your extensions will be logged out. Your recovery key stays the same.',
+      current: 'Current password',
+      same: 'The new password is the same as the current one.',
+      confirm: 'Change the password',
+      done: 'Password changed.',
+    },
     preferences: 'Preferences',
     minutes: { one: '{count} minute', other: '{count} minutes' },
     hours: { one: '{count} hour', other: '{count} hours' },
@@ -315,12 +345,12 @@ export const en = {
 
   privacy: {
     title: 'Privacy policy',
-    updated: 'Last updated: December 16, 2026',
+    updated: 'Last updated: December 21, 2026',
     intro:
       'Jobist is built so that its server cannot read your job applications: they are encrypted in your browser, with a key that only your password unlocks. This page explains what the jobist.org server and the browser extension still handle, and why. They are used only to run the service you signed up for, never sold or shared for advertising. If you use Jobist on another server, its operator is responsible for it.',
     readable: {
       title: 'What the server can read',
-      email: 'Your email address: to log in, and to send you the emails that confirm your account.',
+      email: 'Your email address: to log in, and to send you the emails about your account (confirmation, forgotten password).',
       keys: 'Keys derived from your password and from your recovery key, stored as hashes: they prove who you are. Your password and your recovery key themselves never leave your browser.',
       sessions:
         'Technical details of your sessions: the browser you use, and when you logged in and were last active. For the browser extension, the name of the device and when it was last used.',

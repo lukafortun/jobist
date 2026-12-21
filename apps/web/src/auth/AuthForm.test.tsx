@@ -119,7 +119,7 @@ describe('sign-up form checks', () => {
 
 describe('login form', () => {
   it('shows no sign-up checks', () => {
-    renderWithI18n(<AuthForm mode="login" onDone={vi.fn()} onSwitch={vi.fn()} />);
+    renderWithI18n(<AuthForm mode="login" onDone={vi.fn()} onSwitch={vi.fn()} onForgot={vi.fn()} />);
     expect(screen.queryByText('Your password must:')).not.toBeInTheDocument();
   });
 });

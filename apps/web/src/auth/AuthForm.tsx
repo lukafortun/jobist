@@ -1,21 +1,15 @@
-import { Check, Dot, X, type LucideIcon } from 'lucide-react';
 import { useId, useState, type SubmitEvent } from 'react';
 import { useI18n, type TranslationKey } from '../i18n';
 import { login, register, type RegisterResult, type Session } from '../lib/auth';
 import { describeError } from '../lib/errors';
 import { nextFrame } from '../lib/frame';
-import {
-  checkPassword,
-  emailProblem,
-  isPasswordValid,
-  MIN_PASSWORD_LENGTH,
-  passwordLength,
-  type EmailProblem,
-} from '../lib/validation';
+import { emailProblem, type EmailProblem } from '../lib/validation';
+import { NewPasswordFields } from './NewPasswordFields';
 import { PasswordInput } from './PasswordInput';
+import { useNewPassword } from './useNewPassword';
 
 type AuthFormProps =
-  | { mode: 'login'; onDone: (session: Session) => void; onSwitch: () => void }
+  | { mode: 'login'; onDone: (session: Session) => void; onSwitch: () => void; onForgot: (email: string) => void }
   | { mode: 'register'; onRegistered: (result: RegisterResult, email: string) => void; onSwitch: () => void };
 
 const EMAIL_MESSAGES: Record<EmailProblem, TranslationKey> = {
@@ -23,9 +17,6 @@ const EMAIL_MESSAGES: Record<EmailProblem, TranslationKey> = {
   invalid: 'auth.validation.emailInvalid',
   tooLong: 'auth.validation.emailTooLong',
 };
-
-/** A rule of the password checklist: met, broken, or not met yet (still being typed). */
-type RuleState = 'met' | 'unmet' | 'pending';
 
 /**
  * Log in or sign up: email and password, plus a confirmation when signing up.
@@ -38,51 +29,26 @@ export function AuthForm(props: AuthFormProps) {
   const { t, locale } = useI18n();
   const ids = useId();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [touched, setTouched] = useState({ email: false, password: false, confirm: false });
-  const [submitted, setSubmitted] = useState(false);
+  /** Also holds the password of the login form, without its checks. */
+  const newPassword = useNewPassword();
+  const { password } = newPassword;
+  const [showEmail, setShowEmail] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isRegister = props.mode === 'register';
   const texts = isRegister ? 'auth.register' : 'auth.login';
 
-  const touch = (field: keyof typeof touched) => () => {
-    if (!touched[field]) setTouched({ ...touched, [field]: true });
-  };
-
-  // Sign-up checks (unused when logging in).
+  // Sign-up check (unused when logging in).
   const emailIssue = emailProblem(email);
-  const showEmailIssue = emailIssue !== null && (touched.email || submitted);
-  const rules = checkPassword(password);
-  const passwordOk = isPasswordValid(rules);
-  const showPasswordIssue = !passwordOk && (touched.password || submitted);
-  const ruleState = (met: boolean): RuleState => (met ? 'met' : showPasswordIssue ? 'unmet' : 'pending');
-  const confirmState: 'required' | 'mismatch' | 'match' | null =
-    confirm === ''
-      ? touched.confirm || submitted
-        ? 'required'
-        : null
-      : confirm === password
-        ? 'match'
-        : touched.confirm || submitted || passwordLength(confirm) >= passwordLength(password)
-          ? 'mismatch'
-          : null;
-
-  const focus = (field: string) => {
-    document.getElementById(`${ids}-${field}`)?.focus();
-  };
+  const showEmailIssue = emailIssue !== null && showEmail;
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     if (isRegister) {
-      setSubmitted(true);
-      const firstWrong = emailIssue ? 'email' : !passwordOk ? 'password' : confirm !== password ? 'confirm' : null;
-      if (firstWrong) {
-        focus(firstWrong);
-        return;
-      }
+      setShowEmail(true);
+      if (emailIssue) document.getElementById(`${ids}-email`)?.focus();
+      if (!newPassword.check({ focus: !emailIssue }) || emailIssue) return;
     }
     setBusy(true);
     try {
@@ -94,9 +60,6 @@ export function AuthForm(props: AuthFormProps) {
       setBusy(false);
     }
   };
-
-  const describedBy = (...parts: (string | false)[]) =>
-    parts.filter(Boolean).map((part) => `${ids}-${String(part)}`).join(' ') || undefined;
 
   return (
     <form className="auth-form" noValidate={isRegister} onSubmit={(e) => void submit(e)}>
@@ -116,11 +79,13 @@ export function AuthForm(props: AuthFormProps) {
           autoFocus
           value={email}
           aria-invalid={isRegister && showEmailIssue}
-          aria-describedby={describedBy(isRegister && 'email-message')}
+          aria-describedby={isRegister ? `${ids}-email-message` : undefined}
           onChange={(e) => {
             setEmail(e.target.value);
           }}
-          onBlur={touch('email')}
+          onBlur={() => {
+            setShowEmail(true);
+          }}
         />
         {isRegister && (
           <p id={`${ids}-email-message`} className="field-message" data-tone="error" aria-live="polite">
@@ -129,61 +94,30 @@ export function AuthForm(props: AuthFormProps) {
         )}
       </div>
 
-      <div className="field">
-        <label htmlFor={`${ids}-password`}>{t('auth.password')}</label>
-        <PasswordInput
-          id={`${ids}-password`}
-          required
-          autoComplete={isRegister ? 'new-password' : 'current-password'}
-          value={password}
-          aria-invalid={isRegister && showPasswordIssue}
-          aria-describedby={describedBy(isRegister && 'rules', isRegister && 'hint')}
-          onChange={(e) => {
-            setPassword(e.target.value);
-          }}
-          onBlur={touch('password')}
-        />
-        {isRegister && (
-          <div id={`${ids}-rules`} className="auth-rules">
-            <p>{t('auth.validation.passwordRules')}</p>
-            <ul>
-              <Rule state={ruleState(rules.length)}>
-                {t('auth.validation.passwordLength', { min: MIN_PASSWORD_LENGTH, count: passwordLength(password) })}
-              </Rule>
-              <Rule state={ruleState(rules.uppercase)}>{t('auth.validation.passwordUppercase')}</Rule>
-              <Rule state={ruleState(rules.lowercase)}>{t('auth.validation.passwordLowercase')}</Rule>
-              <Rule state={ruleState(rules.digit)}>{t('auth.validation.passwordDigit')}</Rule>
-              <Rule state={ruleState(rules.special)}>{t('auth.validation.passwordSpecial')}</Rule>
-            </ul>
-          </div>
-        )}
-      </div>
-
-      {isRegister && (
+      {props.mode === 'register' ? (
+        <NewPasswordFields label={t('auth.password')} value={newPassword} />
+      ) : (
         <div className="field">
-          <label htmlFor={`${ids}-confirm`}>{t('auth.confirmPassword')}</label>
+          <label htmlFor={`${ids}-password`}>{t('auth.password')}</label>
           <PasswordInput
-            id={`${ids}-confirm`}
+            id={`${ids}-password`}
             required
-            autoComplete="new-password"
-            value={confirm}
-            aria-invalid={confirmState === 'mismatch' || confirmState === 'required'}
-            aria-describedby={describedBy('confirm-message')}
+            autoComplete="current-password"
+            value={password}
             onChange={(e) => {
-              setConfirm(e.target.value);
+              newPassword.setPassword(e.target.value);
             }}
-            onBlur={touch('confirm')}
           />
-          <p
-            id={`${ids}-confirm-message`}
-            className="field-message"
-            data-tone={confirmState === 'match' ? 'success' : 'error'}
-            aria-live="polite"
+          <button
+            type="button"
+            className="link-button auth-forgot"
+            disabled={busy}
+            onClick={() => {
+              props.onForgot(email.trim());
+            }}
           >
-            {confirmState === 'required' && t('auth.validation.confirmRequired')}
-            {confirmState === 'mismatch' && t('auth.passwordMismatch')}
-            {confirmState === 'match' && t('auth.validation.confirmMatch')}
-          </p>
+            {t('auth.forgot.link')}
+          </button>
         </div>
       )}
 
@@ -203,21 +137,5 @@ export function AuthForm(props: AuthFormProps) {
         </button>
       </p>
     </form>
-  );
-}
-
-const RULE_ICONS: Record<RuleState, LucideIcon> = { met: Check, unmet: X, pending: Dot };
-
-function Rule({ state, children }: { state: RuleState; children: string }) {
-  const { t } = useI18n();
-  const Icon = RULE_ICONS[state];
-  return (
-    <li data-state={state}>
-      <Icon size={16} strokeWidth={state === 'pending' ? 5 : 2.4} />
-      {children}
-      {state !== 'pending' && (
-        <span className="sr-only"> ({t(state === 'met' ? 'auth.validation.met' : 'auth.validation.unmet')})</span>
-      )}
-    </li>
   );
 }

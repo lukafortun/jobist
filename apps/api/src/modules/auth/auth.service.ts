@@ -7,7 +7,7 @@
  * @module
  */
 import { createHmac } from "node:crypto";
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import type { Config } from "../../config/env";
 import type { Db } from "../../db/client";
 import { deviceTokens, keyWraps, pendingRegistrations, recoveryTokens, sessions, users } from "../../db/schema";
@@ -16,9 +16,11 @@ import { HttpError } from "../../lib/http-error";
 import { toMailLocale } from "../../lib/mail/locale";
 import type { Mail, Mailer } from "../../lib/mailer";
 import { logger } from "../../logger";
-import { alreadyRegisteredMail, verificationMail } from "./auth.mails";
+import { alreadyRegisteredMail, forgotPasswordMail, verificationMail } from "./auth.mails";
 import type {
+  ChangePasswordRequest,
   DeviceLoginResponse,
+  ForgotPasswordResponse,
   KdfParams,
   LoginResponse,
   MeResponse,
@@ -97,7 +99,7 @@ const validRecoveryToken = (token: string) =>
  */
 export class AuthService {
   /**
-   * @param mailer - Required when `config.mail` is set: sends the verification and warning emails of registration.
+   * @param mailer - Required when `config.mail` is set: sends the emails of registration and of forgotten passwords.
    */
   constructor(
     private readonly db: Db,
@@ -276,7 +278,7 @@ export class AuthService {
 
   /**
    * Like {@link login}, for a device (browser extension): instead of a session cookie, issues a device token, valid
-   * until it is revoked (by logging out from the device, or by a recovery). Only its SHA-256 is stored.
+   * until it is revoked (by logging out from the device, a change of password, or a recovery). Only its SHA-256 is stored.
    *
    * @throws {@link "lib/http-error"!HttpError} 401 `invalid_credentials` for a wrong key or an unknown email.
    */
@@ -300,6 +302,25 @@ export class AuthService {
       dekVersion: user.dek_version,
       wrap,
     };
+  }
+
+  /**
+   * Emails the owner of an account how to choose a new password, if this server sends emails.
+   *
+   * The email holds no secret: only the recovery key gives access to the account, since the server cannot decrypt the
+   * data. Neither the response nor its delay tells whether the account exists: it is looked up in the background.
+   */
+  public forgotPassword(email: string, locale: string | undefined): ForgotPasswordResponse {
+    const { mail } = this.config;
+    if (!mail) return { emailEnabled: false };
+    this.findUser(email)
+      .then((user) => {
+        if (user) this.sendInBackground(forgotPasswordMail(user.email, mail.publicUrl, toMailLocale(locale)));
+      })
+      .catch((err: unknown) => {
+        logger.error({ err }, "Could not look up the account of a forgotten password");
+      });
+    return { emailEnabled: true };
   }
 
   /**
@@ -460,6 +481,57 @@ export class AuthService {
    */
   public async me(auth: AuthContext): Promise<MeResponse> {
     return { ...auth, wrap: await this.findWrap(auth.userId, "password", auth.dekVersion) };
+  }
+
+  /**
+   * Replaces the password of an account: its auth key hash, and the password wrap of the current DEK. The DEK and the
+   * recovery key do not change.
+   *
+   * Then revokes every other access, in case the old password was known to someone: the other sessions, all the
+   * device tokens, and any recovery in progress.
+   *
+   * @param currentSession - Token of the session that asks (the `session` cookie): the only one kept.
+   * @throws {@link "lib/http-error"!HttpError} 401 `invalid_credentials` if the current auth key is wrong.
+   */
+  public async changePassword(
+    { userId, dekVersion }: AuthContext,
+    { authKey, newAuthKey, wrap }: ChangePasswordRequest,
+    currentSession: string | undefined,
+  ): Promise<void> {
+    const [user] = await this.db.select({ auth_hash: users.auth_hash }).from(users).where(eq(users.id, userId));
+    if (!(await verifySecret(fromB64(authKey), user?.auth_hash)) || !user) throw new HttpError(401, "invalid_credentials");
+    const authHash = await hashSecret(fromB64(newAuthKey));
+
+    await this.db.transaction(async (tx) => {
+      // Only if the keys are still those just checked: a recovery or another change may have finished meanwhile.
+      const updated = await tx
+        .update(users)
+        .set({ auth_hash: authHash, updated_at: sql`now()` })
+        .where(and(eq(users.id, userId), eq(users.auth_hash, user.auth_hash), eq(users.dek_version, dekVersion)))
+        .returning({ id: users.id });
+      if (updated.length === 0) throw new HttpError(401, "invalid_credentials");
+
+      await tx
+        .update(keyWraps)
+        .set({
+          wrapped_key: fromB64(wrap.wrappedKey),
+          iv: fromB64(wrap.iv),
+          kdf_salt: fromB64(wrap.kdfSalt),
+          kdf_params: wrap.kdfParams,
+        })
+        .where(and(eq(keyWraps.user_id, userId), eq(keyWraps.type, "password"), eq(keyWraps.dek_version, dekVersion)));
+
+      const others =
+        currentSession === undefined
+          ? undefined
+          : ne(sessions.token_hash, hashToken(Buffer.from(currentSession, "base64url")));
+      await tx.delete(sessions).where(and(eq(sessions.user_id, userId), others));
+      await tx.delete(recoveryTokens).where(eq(recoveryTokens.user_id, userId));
+      await tx
+        .update(deviceTokens)
+        .set({ revoked_at: sql`now()` })
+        .where(and(eq(deviceTokens.user_id, userId), isNull(deviceTokens.revoked_at)));
+    });
   }
 
   /**

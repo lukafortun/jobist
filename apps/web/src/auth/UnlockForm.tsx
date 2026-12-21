@@ -6,7 +6,17 @@ import { nextFrame } from '../lib/frame';
 import { PasswordInput } from './PasswordInput';
 
 /** The server session is still valid but the data is locked: asks only for the password. */
-export function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (session: Session) => void; onLogOut: () => void }) {
+export function UnlockForm({
+  me,
+  onUnlocked,
+  onForgot,
+  onLogOut,
+}: {
+  me: Me;
+  onUnlocked: (session: Session) => void;
+  onForgot: () => void;
+  onLogOut: () => void;
+}) {
   const { t } = useI18n();
   const id = useId();
   const [password, setPassword] = useState('');
@@ -44,6 +54,9 @@ export function UnlockForm({ me, onUnlocked, onLogOut }: { me: Me; onUnlocked: (
             setPassword(e.target.value);
           }}
         />
+        <button type="button" className="link-button auth-forgot" onClick={onForgot} disabled={busy}>
+          {t('auth.forgot.link')}
+        </button>
       </div>
       {error && (
         <p role="alert" className="alert">

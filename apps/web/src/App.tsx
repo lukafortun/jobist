@@ -2,12 +2,14 @@ import { Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AuthForm } from './auth/AuthForm';
 import { AuthLayout } from './auth/AuthLayout';
+import { ForgotPasswordForm } from './auth/ForgotPasswordForm';
+import { RecoverForm } from './auth/RecoverForm';
 import { RecoveryKey } from './auth/RecoveryKey';
 import { UnlockForm } from './auth/UnlockForm';
 import { richText, useI18n } from './i18n';
 import { fetchMe, logout, verifyEmail, type Me, type Session } from './lib/auth';
 import { describeError } from './lib/errors';
-import { VAULT_PATH } from './lib/routes';
+import { RECOVER_PATH, VAULT_PATH } from './lib/routes';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
 import { Vault } from './vault/Vault';
 
@@ -19,6 +21,9 @@ type View =
   | { name: 'check-email'; email: string; recoveryKey: string }
   // The raw error, translated when shown: the result is cached, and the language may change meanwhile.
   | { name: 'email-verified'; failure: { error: unknown } | null }
+  | { name: 'forgot'; email: string }
+  | { name: 'recover'; email: string }
+  | { name: 'recovered'; recoveryKey: string }
   | { name: 'unlock'; me: Me }
   | { name: 'home'; session: Session };
 
@@ -40,7 +45,7 @@ const verifyFromLink = (token: string) => {
 };
 
 /**
- * Picks the screen to show: a verification link, or else from the server session and the stored DEK. Re-run at
+ * Picks the screen to show: a link sent by email, or else from the server session and the stored DEK. Re-run at
  * startup and after every lock.
  */
 const resolveView = async (): Promise<View> => {
@@ -50,6 +55,9 @@ const resolveView = async (): Promise<View> => {
     // The link is used: leave it, so a reload does not replay it.
     window.history.replaceState(null, '', VAULT_PATH);
     return view;
+  }
+  if (window.location.pathname === RECOVER_PATH) {
+    return { name: 'recover', email: new URLSearchParams(window.location.hash.slice(1)).get('email') ?? '' };
   }
   let me: Me;
   try {
@@ -67,7 +75,10 @@ export function App() {
 
   useEffect(() => {
     const refresh = () => {
-      void resolveView().then(setView);
+      void resolveView().then((next) => {
+        // Never replaces a recovery key being shown: it could not be shown again.
+        setView((current) => ('recoveryKey' in current ? current : next));
+      });
     };
     refresh();
     return onLock(refresh);
@@ -125,6 +136,11 @@ function AuthScreen({
   logOut: () => void;
 }) {
   const { t } = useI18n();
+  const backToLogin = () => {
+    // Leaves the address of the recovery link, if that is where we are.
+    window.history.replaceState(null, '', VAULT_PATH);
+    setView({ name: 'login' });
+  };
   switch (view.name) {
     case 'loading':
       return (
@@ -141,7 +157,38 @@ function AuthScreen({
           onSwitch={() => {
             setView({ name: 'register' });
           }}
+          onForgot={(email) => {
+            setView({ name: 'forgot', email });
+          }}
         />
+      );
+    case 'forgot':
+      return (
+        <ForgotPasswordForm
+          email={view.email}
+          onRecover={(email) => {
+            setView({ name: 'recover', email });
+          }}
+          onBack={backToLogin}
+        />
+      );
+    case 'recover':
+      return (
+        <RecoverForm
+          email={view.email}
+          onRecovered={(recoveryKey) => {
+            setView({ name: 'recovered', recoveryKey });
+            // The server ended every session: locks the tabs still open.
+            clearSession();
+          }}
+          onBack={backToLogin}
+        />
+      );
+    case 'recovered':
+      return (
+        <RecoveryKey title={t('auth.recover.doneTitle')} recoveryKey={view.recoveryKey} onContinue={backToLogin}>
+          <p className="auth-text">{t('auth.recover.doneText')}</p>
+        </RecoveryKey>
       );
     case 'register':
       return (
@@ -212,6 +259,15 @@ function AuthScreen({
         </div>
       );
     case 'unlock':
-      return <UnlockForm me={view.me} onUnlocked={enter} onLogOut={logOut} />;
+      return (
+        <UnlockForm
+          me={view.me}
+          onUnlocked={enter}
+          onForgot={() => {
+            setView({ name: 'forgot', email: view.me.email });
+          }}
+          onLogOut={logOut}
+        />
+      );
   }
 }

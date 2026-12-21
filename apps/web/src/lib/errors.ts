@@ -1,10 +1,11 @@
 import type { I18n } from '../i18n';
 import { ApiError } from './api';
-import { WrongPasswordError } from './auth';
+import { WrongPasswordError, WrongRecoveryKeyError } from './auth';
 
 /** A message for the user, in their language, for an error thrown by the API client or the crypto. */
 export const describeError = (t: I18n['t'], error: unknown): string => {
   if (error instanceof WrongPasswordError) return t('errors.wrongPassword');
+  if (error instanceof WrongRecoveryKeyError) return t('errors.wrongRecoveryKey');
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'invalid_credentials':
