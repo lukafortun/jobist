@@ -126,8 +126,8 @@ describe('updateApplication / deleteApplication', () => {
     expect(updated.application.revision).toBe(2);
     expect(JSON.stringify(server.stored[0])).not.toContain('Monday');
     expect(await loadApplications(api, keys)).toEqual([{ application: updated.application, content: updated.content }]);
-    expect(updated.content?.notes).toBe('Call on Monday');
-    expect(updated.content?.statusHistory?.map(({ status }) => status)).toEqual(['applied', 'interview']);
+    expect(updated.content.notes).toBe('Call on Monday');
+    expect(updated.content.statusHistory?.map(({ status }) => status)).toEqual(['applied', 'interview']);
   });
 
   it('refuses to overwrite a newer revision', async () => {

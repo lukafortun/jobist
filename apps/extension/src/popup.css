@@ -163,9 +163,11 @@ textarea.input {
 }
 
 .saved ul {
-  margin-top: 4px;
-  padding-left: 18px;
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
 }
 
 .pill {

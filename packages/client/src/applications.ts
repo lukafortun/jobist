@@ -31,6 +31,11 @@ export interface ApplicationRow {
   content: ApplicationContent | null;
 }
 
+/** An application whose content could be decrypted. */
+export interface DecryptedRow extends ApplicationRow {
+  content: ApplicationContent;
+}
+
 const decryptRow = async (keys: ApplicationKeys, application: Application): Promise<ApplicationRow> => {
   try {
     const content = await decryptApplication(keys, application.id, application.keyVersion, {
@@ -67,7 +72,7 @@ export async function createApplication(
   session: KeyVersion,
   keys: ApplicationKeys,
   fields: ApplicationContent,
-): Promise<ApplicationRow> {
+): Promise<DecryptedRow> {
   const id = crypto.randomUUID();
   const content = startHistory(fields);
   const body: CreateApplicationRequest = { id, ...(await seal(session, keys, id, content)) };
@@ -86,7 +91,7 @@ export async function updateApplication(
   keys: ApplicationKeys,
   row: ApplicationRow,
   next: ApplicationContent,
-): Promise<ApplicationRow> {
+): Promise<DecryptedRow> {
   const { id, revision } = row.application;
   const content = row.content ? recordStatus(row.content, next) : next;
   const body: UpdateApplicationRequest = { revision, ...(await seal(session, keys, id, content)) };
@@ -104,11 +109,11 @@ export async function deleteApplication(api: Api, id: string): Promise<void> {
  * of the normalized URL under a key of the vault): it never learns the URL. For clients that do not hold the whole
  * list (the extension); the web app uses {@link findDuplicates}.
  */
-export async function findByUrl(api: Api, keys: ApplicationKeys, url: string): Promise<ApplicationContent[]> {
+export async function findByUrl(api: Api, keys: ApplicationKeys, url: string): Promise<DecryptedRow[]> {
   const index = encodeURIComponent(toB64(await computeUrlIndex(keys, url)));
   const applications = await api.get<Application[]>(`/applications?urlIndex=${index}`);
   const rows = await Promise.all(applications.map((application) => decryptRow(keys, application)));
-  return rows.flatMap(({ content }) => (content ? [content] : []));
+  return rows.filter((row): row is DecryptedRow => row.content !== null);
 }
 
 /**

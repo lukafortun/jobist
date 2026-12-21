@@ -24,6 +24,7 @@ import {
   logout,
   normalizeServerUrl,
   unlock,
+  updateStatus,
   VaultError,
 } from './vault';
 
@@ -67,6 +68,13 @@ const fakeServer = async () => {
     if (path.startsWith('/applications') && init.method === 'POST') {
       applications.push({ ...(body as unknown as Application), revision: 1, createdAt: '', updatedAt: '' });
       return json(applications.at(-1), 201);
+    }
+    if (path.startsWith('/applications/') && init.method === 'PUT') {
+      const stored = applications.find((a) => path === `/applications/${a.id}`);
+      if (!stored) return json({ message: 'not_found' }, 404);
+      if (stored.revision !== body.revision) return json({ message: 'revision_conflict' }, 409);
+      Object.assign(stored, body, { revision: stored.revision + 1 });
+      return json(stored);
     }
     if (path.startsWith('/applications')) {
       const index = new URL(`http://x${path}`).searchParams.get('urlIndex');
@@ -234,7 +242,34 @@ describe('applications', () => {
     expect(content).toMatchObject({ company: 'Sirius Tech', url: posting });
 
     // Same posting, URL tracking parameters aside.
-    expect(await findByUrl('https://www.hellowork.com/emploi/offre/1.html')).toMatchObject([{ company: 'Sirius Tech' }]);
+    expect(await findByUrl('https://www.hellowork.com/emploi/offre/1.html')).toMatchObject([
+      { content: { company: 'Sirius Tech' } },
+    ]);
+  });
+
+  it('updates the status and the date, keeps the rest, and creates nothing', async () => {
+    await connectAndLogIn();
+    await addApplication({ company: 'Sirius Tech', position: 'Backend', status: 'saved', url: posting, salary: '45k€' });
+    const [row] = await findByUrl(posting);
+
+    const updated = await updateStatus(row!, 'applied', '2026-01-15');
+    expect(server.applications).toHaveLength(1);
+    expect(updated.application.revision).toBe(2);
+    const [stored] = await findByUrl(posting);
+    expect(stored!.content).toEqual(updated.content);
+    expect(stored!.content).toMatchObject({ company: 'Sirius Tech', salary: '45k€', status: 'applied', appliedAt: '2026-01-15' });
+    expect(stored!.content.statusHistory?.map(({ status }) => status)).toEqual(['saved', 'applied']);
+
+    // Back to saved, by mistake: the date goes too.
+    expect((await updateStatus(updated, 'saved', undefined)).content).not.toHaveProperty('appliedAt');
+  });
+
+  it('does not overwrite a change made elsewhere', async () => {
+    await connectAndLogIn();
+    await addApplication({ company: 'Sirius Tech', position: 'Backend', status: 'saved', url: posting });
+    const [row] = await findByUrl(posting);
+    await updateStatus(row!, 'interview', undefined);
+    await expect(updateStatus(row!, 'applied', undefined)).rejects.toMatchObject({ code: 'revision_conflict' });
   });
 
   it('needs the vault unlocked', async () => {

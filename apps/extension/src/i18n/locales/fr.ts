@@ -37,6 +37,7 @@ export const fr: PartialMessages<Messages> = {
     noPosting: 'Ouvrez une annonce pour la sauvegarder.',
     reading: 'Lecture de la page…',
     alreadySaved: 'Déjà dans votre coffre',
+    saveAnother: 'Sauvegarder une autre candidature pour cette page',
   },
 
   save: {
@@ -58,6 +59,13 @@ export const fr: PartialMessages<Messages> = {
     again: 'Sauvegarder à nouveau',
     busy: 'Sauvegarde…',
     done: 'Sauvegardée dans votre coffre.',
+  },
+
+  update: {
+    submit: 'Mettre à jour',
+    busy: 'Mise à jour…',
+    done: 'Mise à jour enregistrée.',
+    newerVersion: 'Enregistrée par une version plus récente de Jobist : mettez l’extension à jour pour la modifier.',
   },
 
   statuses: {
@@ -85,6 +93,7 @@ export const fr: PartialMessages<Messages> = {
     },
     invalidCredentials: 'E-mail ou mot de passe incorrect.',
     tooManyRequests: 'Trop de tentatives. Attendez une minute et réessayez.',
+    revisionConflict: 'Cette candidature a été modifiée ailleurs. Fermez puis rouvrez l’extension pour récupérer la dernière version.',
     server: 'Erreur serveur ({status} {code}).',
     unreachable: 'Serveur injoignable.',
     unexpected: 'Erreur inattendue.',

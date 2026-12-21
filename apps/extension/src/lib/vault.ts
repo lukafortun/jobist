@@ -7,14 +7,17 @@ import {
   createApi,
   createApplication,
   deviceLogin,
+  editedContent,
   fetchMe,
   findByUrl as findByUrlOnServer,
   unlock as unlockDek,
+  updateApplication,
   WrongPasswordError,
   type Api,
+  type DecryptedRow,
 } from '@jobist/client';
 import { deriveApplicationKeys } from '@jobist/crypto';
-import { APPLICATION_CONTENT_VERSION, type ApplicationContent } from '@jobist/shared';
+import { APPLICATION_CONTENT_VERSION, type ApplicationContent, type ApplicationStatus } from '@jobist/shared';
 import { browserName, ext } from './ext';
 import {
   clearDevice,
@@ -207,7 +210,7 @@ const applicationKeys = async () => {
 /**
  * Applications already saved for a URL, decrypted. Asks the server by URL index: it never learns the URL.
  */
-export async function findByUrl(url: string): Promise<ApplicationContent[]> {
+export async function findByUrl(url: string): Promise<DecryptedRow[]> {
   const { keys } = await applicationKeys();
   return asDevice((api) => findByUrlOnServer(api, keys, url));
 }
@@ -217,4 +220,19 @@ export async function addApplication(fields: Omit<ApplicationContent, 'v'>): Pro
   const { keys, dekVersion } = await applicationKeys();
   const content: ApplicationContent = { v: APPLICATION_CONTENT_VERSION, ...fields };
   await asDevice((api) => createApplication(api, { dekVersion }, keys, content));
+}
+
+/**
+ * Changes the status of a saved application, and the date it was sent (`undefined`: none). The rest is kept as is.
+ * Refused with 409 `revision_conflict` if it was changed elsewhere since it was read.
+ */
+export async function updateStatus(
+  row: DecryptedRow,
+  status: ApplicationStatus,
+  appliedAt: string | undefined,
+): Promise<DecryptedRow> {
+  const { keys, dekVersion } = await applicationKeys();
+  const { company, position } = row.content;
+  const content = editedContent(row.content, { company, position, status, appliedAt });
+  return asDevice((api) => updateApplication(api, { dekVersion }, keys, row, content));
 }
