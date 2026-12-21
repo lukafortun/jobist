@@ -66,7 +66,24 @@ export function Vault({ session, onLogOut }: { session: Session; onLogOut: () =>
   const content = () => {
     // Before anything else: logging out or deleting the account must not depend on the applications loading.
     if (section === 'settings') {
-      return <SettingsPage email={session.email} rows={rows} onLock={lock} onLogOut={onLogOut} />;
+      return (
+        <SettingsPage
+          email={session.email}
+          rows={rows}
+          importAccess={
+            keys && {
+              session,
+              keys,
+              // From the current rows: they arrive one after the other, between two renders.
+              onImported: (row) => {
+                setRows((current) => [row, ...(current ?? [])]);
+              },
+            }
+          }
+          onLock={lock}
+          onLogOut={onLogOut}
+        />
+      );
     }
     if (failure) {
       return (

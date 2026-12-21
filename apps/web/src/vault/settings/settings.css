@@ -61,3 +61,16 @@
 .settings-control .btn {
   font-size: 0.9375rem;
 }
+
+.settings-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-progress progress {
+  flex: 1;
+  accent-color: var(--orange);
+}

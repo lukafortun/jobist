@@ -19,7 +19,7 @@ const ROWS = [row({ v: 1, company: 'Acme', position: 'Dev', status: 'applied', l
 const renderPage = (rows: ApplicationRow[] | null = ROWS, locale: 'en' | 'fr' = 'en') => {
   const onLock = vi.fn();
   const onLogOut = vi.fn();
-  renderWithI18n(<SettingsPage email="ada@example.com" rows={rows} onLock={onLock} onLogOut={onLogOut} />, locale);
+  renderWithI18n(<SettingsPage email="ada@example.com" rows={rows} importAccess={null} onLock={onLock} onLogOut={onLogOut} />, locale);
   return { onLock, onLogOut };
 };
 const click = (name: string | RegExp) => {
