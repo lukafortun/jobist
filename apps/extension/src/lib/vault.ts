@@ -222,17 +222,20 @@ export async function addApplication(fields: Omit<ApplicationContent, 'v'>): Pro
   await asDevice((api) => createApplication(api, { dekVersion }, keys, content));
 }
 
+/** What the extension can change in a saved application; `undefined` removes the date or the notes. */
+export interface SavedChanges {
+  status: ApplicationStatus;
+  appliedAt: string | undefined;
+  notes: string | undefined;
+}
+
 /**
- * Changes the status of a saved application, and the date it was sent (`undefined`: none). The rest is kept as is.
+ * Changes a saved application. What is not in {@link SavedChanges} is kept as is.
  * Refused with 409 `revision_conflict` if it was changed elsewhere since it was read.
  */
-export async function updateStatus(
-  row: DecryptedRow,
-  status: ApplicationStatus,
-  appliedAt: string | undefined,
-): Promise<DecryptedRow> {
+export async function updateSaved(row: DecryptedRow, changes: SavedChanges): Promise<DecryptedRow> {
   const { keys, dekVersion } = await applicationKeys();
   const { company, position } = row.content;
-  const content = editedContent(row.content, { company, position, status, appliedAt });
+  const content = editedContent(row.content, { company, position, ...changes });
   return asDevice((api) => updateApplication(api, { dekVersion }, keys, row, content));
 }

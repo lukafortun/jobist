@@ -48,6 +48,7 @@ export const fr: PartialMessages<Messages> = {
     status: 'Statut',
     appliedAt: 'Date de candidature',
     description: 'Description',
+    notes: 'Notes',
     descriptionFound: {
       one: 'La description de l’annonce est aussi sauvegardée ({count} caractère).',
       other: 'La description de l’annonce est aussi sauvegardée ({count} caractères).',
@@ -95,6 +96,7 @@ export const fr: PartialMessages<Messages> = {
     tooManyRequests: 'Trop de tentatives. Attendez une minute et réessayez.',
     revisionConflict: 'Cette candidature a été modifiée ailleurs. Fermez puis rouvrez l’extension pour récupérer la dernière version.',
     server: 'Erreur serveur ({status} {code}).',
+    contentTooLarge: 'Cette candidature est trop volumineuse pour être enregistrée : raccourcissez la description ou les notes.',
     unreachable: 'Serveur injoignable.',
     unexpected: 'Erreur inattendue.',
     unexpectedDetail: 'Erreur inattendue : {message}',

@@ -31,6 +31,7 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
   const [location, setLocation] = useState(posting.location ?? '');
   const [salary, setSalary] = useState(posting.salary ?? '');
   const [description, setDescription] = useState(posting.description ?? '');
+  const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<ApplicationStatus>('saved');
   /** Date of the application, as typed; `null` until the user touches it. */
   const [typedDate, setTypedDate] = useState<string | null>(null);
@@ -68,6 +69,7 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
         ...(location.trim() && { location: location.trim() }),
         ...(salary.trim() && { salary: salary.trim() }),
         ...(description.trim() && { description: description.trim() }),
+        ...(notes.trim() && { notes: notes.trim() }),
       }),
     );
   };
@@ -104,6 +106,7 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
           hint={missing(posting.description, description, t('save.missingDescription'))}
         />
       )}
+      <TextArea label={t('save.notes')} rows={3} maxLength={20_000} value={notes} onChange={setNotes} />
       <Alert message={error} />
       <button type="submit" className="btn" disabled={busy}>
         {t(busy ? 'save.busy' : again ? 'save.again' : 'save.submit')}
