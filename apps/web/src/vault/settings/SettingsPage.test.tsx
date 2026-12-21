@@ -90,6 +90,14 @@ describe('SettingsPage', () => {
     });
   });
 
+  it('switches to the dark theme', () => {
+    renderPage();
+    click('Theme System');
+    fireEvent.click(screen.getByRole('option', { name: 'Dark' }));
+    expect(screen.getByRole('button', { name: 'Theme Dark' })).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  });
+
   it('remembers the automatic lock delay', () => {
     renderPage();
     click('Automatic lock 2 hours');

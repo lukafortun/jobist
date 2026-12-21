@@ -47,6 +47,18 @@ describe('Popup', () => {
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
   });
 
+  it('switches between light and dark, and remembers it', async () => {
+    renderWithI18n(<Popup />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark mode' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(fakeChromeState().local.get('theme')).toBe('dark');
+
+    // Back to the browser's own mode: follows it again.
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }));
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+    expect(fakeChromeState().local.get('theme')).toBe('system');
+  });
+
   it('is translated, errors included, and follows the language picked', async () => {
     renderWithI18n(<Popup />, 'fr');
     fireEvent.change(await screen.findByLabelText('Serveur'), { target: { value: 'http://jobist.example.com' } });

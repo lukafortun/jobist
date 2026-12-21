@@ -35,6 +35,13 @@ export default defineConfig([
     languageOptions: { globals: globals.webextensions },
   },
 
+  // Served as is, in no TypeScript project
+  {
+    files: ['apps/web/public/*.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: globals.browser },
+  },
+
   // Node
   {
     files: ['apps/api/**/*.ts', 'apps/*/scripts/**/*.ts', 'apps/web/sites-file.ts', '*.{js,ts}', '**/vite.config.ts', '**/vitest.config.ts'],

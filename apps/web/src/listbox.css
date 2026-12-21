@@ -1,5 +1,4 @@
-/* Dropdown menu of Listbox.tsx. Colors come from the page's palette (--brown, --beige…) when set, else these fallbacks.
-   The button's look belongs to each use (triggerClassName). */
+/* Dropdown menu of Listbox.tsx. Colors come from styles/theme.css. The button's look belongs to each use (triggerClassName). */
 
 .listbox {
   position: relative;
@@ -24,7 +23,7 @@
 
 .listbox-trigger:focus-visible,
 .listbox-menu:focus-visible {
-  outline: 2px solid var(--orange, #dc7d45);
+  outline: 2px solid var(--orange);
   outline-offset: 2px;
 }
 
@@ -48,11 +47,11 @@
   margin: 0;
   padding: 6px;
   list-style: none;
-  border: 1px solid var(--beige, #c4b8a8);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--cream, #f4f0ea);
-  box-shadow: 0 12px 32px rgb(47 37 32 / 0.14);
-  color: var(--brown, #54453e);
+  background: var(--raised);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 14%, transparent);
+  color: var(--text);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -74,7 +73,7 @@
 }
 
 .listbox-menu [role='option'][data-active] {
-  background: var(--beige-tint, #e4ddd3);
+  background: var(--fill);
 }
 
 .listbox-menu [role='option'][aria-selected='true'] {
@@ -83,7 +82,7 @@
 
 .listbox-check {
   flex-shrink: 0;
-  color: var(--orange, #dc7d45);
+  color: var(--orange);
   visibility: hidden;
 }
 

@@ -26,6 +26,8 @@ export interface FakeChromeState {
   tab: { id?: number; url?: string; title?: string } | null;
   /** HTML that scripting.executeScript reads from the tab; null: the page may not be read. */
   html: string | null;
+  /** Scripts registered to run on sites. */
+  contentScripts: { id: string; matches?: string[]; js?: string[] }[];
   /** Times action.openPopup was called. */
   popupsOpened: number;
 }
@@ -38,6 +40,7 @@ const emptyState = (): FakeChromeState => ({
   granted: [],
   tab: null,
   html: null,
+  contentScripts: [],
   popupsOpened: 0,
 });
 
@@ -70,5 +73,16 @@ export const fakeChrome = {
   scripting: {
     executeScript: () =>
       state.html === null ? Promise.reject(new Error('Cannot access this page')) : Promise.resolve([{ result: state.html }]),
+    registerContentScripts: (scripts: FakeChromeState['contentScripts']) => {
+      state.contentScripts.push(...scripts);
+      return Promise.resolve();
+    },
+    // Like the browsers, fails when there is none with this id.
+    unregisterContentScripts: ({ ids }: { ids: string[] }) => {
+      const kept = state.contentScripts.filter(({ id }) => !ids.includes(id));
+      if (kept.length === state.contentScripts.length) return Promise.reject(new Error('Nonexistent script ID'));
+      state.contentScripts = kept;
+      return Promise.resolve();
+    },
   },
 };

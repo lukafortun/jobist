@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { takeQuickSave } from '../lib/quick-save';
 import { LanguageSelect } from './components/LanguageSelect';
+import { ThemeToggle } from './components/ThemeToggle';
 import { resolveScreen, type Screen } from './screen';
 import { ConnectScreen } from './screens/ConnectScreen';
 import { LoginScreen } from './screens/LoginScreen';
@@ -32,6 +33,7 @@ export function Popup() {
       <header className="popup-header">
         <img src="/icon.svg" alt="" width={24} height={24} />
         <span>Jobist</span>
+        <ThemeToggle />
         <LanguageSelect />
       </header>
       {screen.name === 'loading' && <p className="muted">{t('common.loading')}</p>}

@@ -191,6 +191,7 @@ export const en = {
     preferences: 'Preferences',
     minutes: { one: '{count} minute', other: '{count} minutes' },
     hours: { one: '{count} hour', other: '{count} hours' },
+    theme: { label: 'Theme', system: 'System', light: 'Light', dark: 'Dark' },
     autoLock: {
       label: 'Automatic lock',
       hint: 'The vault locks itself after this long without being used, in this browser.',
@@ -388,11 +389,11 @@ export const en = {
       reads:
         'The extension reads the page of the current tab only when you open it or use its shortcut, to fill in the posting. It reads nothing in the background, and has no access to any site until you ask it to save a posting.',
       sends:
-        'It only sends data to the Jobist server you chose, encrypted like the rest of your applications. On your device, it keeps the address of that server, a device token, and, while unlocked, your data key, which is erased when you lock it or close the browser.',
+        'It only sends data to the Jobist server you chose, encrypted like the rest of your applications. On your device, it keeps the address of that server, a device token, your theme and, while unlocked, your data key, which is erased when you lock it or close the browser.',
     },
     browser: {
       title: 'In your browser',
-      text: 'The site uses a single cookie, to keep you logged in. It also stores in your browser your language, your automatic lock delay and, while the vault is unlocked, your data key, which is erased when you lock it or close the tab. No tracking, no advertising, no analytics.',
+      text: 'The site uses a single cookie, to keep you logged in. It also stores in your browser your language, your theme, your automatic lock delay and, while the vault is unlocked, your data key, which is erased when you lock it or close the tab. No tracking, no advertising, no analytics.',
     },
     providers: {
       title: 'Providers of jobist.org',

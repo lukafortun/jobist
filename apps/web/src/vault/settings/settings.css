@@ -13,7 +13,7 @@
   flex-direction: column;
   gap: 18px;
   padding: 24px 26px;
-  border: 1px solid var(--beige-tint);
+  border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
 }
@@ -33,7 +33,7 @@
 
 .settings-row + .settings-row {
   padding-top: 18px;
-  border-top: 1px solid var(--beige-tint);
+  border-top: 1px solid var(--line);
 }
 
 .settings-row > :first-child {

@@ -13,6 +13,11 @@ export const en = {
     derivingKeys: 'Deriving keys…',
   },
 
+  theme: {
+    toDark: 'Switch to dark mode',
+    toLight: 'Switch to light mode',
+  },
+
   connect: {
     title: 'Connect to your Jobist',
     text: 'The address of your Jobist server: jobist.org, or your own. The extension only gets access to this site.',

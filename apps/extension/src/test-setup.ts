@@ -7,6 +7,9 @@ import { fakeChrome, resetFakeChrome } from './test-chrome';
 // every test.
 (globalThis as { chrome?: unknown }).chrome = fakeChrome;
 
+// jsdom has no matchMedia: a browser in light mode. (Some tests run without a window.)
+if (typeof window !== 'undefined') window.matchMedia = (media) => ({ media, matches: false }) as MediaQueryList;
+
 beforeEach(() => {
   resetFakeChrome();
 });
