@@ -6,9 +6,15 @@ import './landing.css';
 
 const REPO_URL = 'https://github.com/lukafortun/jobist';
 
-/** Store page of the browser extension. null until it is published: the buttons then point to its description. */
-const EXTENSION_URL = null as string | null;
-const extensionHref = EXTENSION_URL ?? '#extension';
+/** Store pages of the browser extension. Without a language in its address, Mozilla's picks the visitor's. */
+const CHROME_STORE = {
+  name: 'Chrome Web Store',
+  url: 'https://chromewebstore.google.com/detail/jobist/bjehaphkkncoighgfaboganljdpedkig',
+};
+const FIREFOX_STORE = { name: 'Firefox Add-ons', url: 'https://addons.mozilla.org/firefox/addon/jobist/' };
+
+/** The store of the visitor's browser. Edge, Brave, Opera and other Chromium browsers install from Chrome's. */
+const visitorStore = () => (navigator.userAgent.includes('Firefox/') ? FIREFOX_STORE : CHROME_STORE);
 
 const FEATURES = [
   { key: 'list', id: undefined },
@@ -34,7 +40,7 @@ export function Landing() {
         <nav className="lp-links" aria-label={t('landing.nav.label')}>
           <a href="#fonctionnalites">{t('landing.nav.features')}</a>
           <a href="#auto-hebergement">{t('landing.nav.selfHosting')}</a>
-          <a href={extensionHref}>{t('landing.nav.extension')}</a>
+          <a href="#extension">{t('landing.nav.extension')}</a>
         </nav>
         <a href={VAULT_PATH} className="btn">
           {t('landing.openVault')}
@@ -49,7 +55,7 @@ export function Landing() {
             <a href={VAULT_PATH} className="btn">
               {t('landing.openVault')}
             </a>
-            <a href={extensionHref} className="btn btn-secondary">
+            <a href={visitorStore().url} className="btn btn-secondary">
               {t('landing.getExtension')}
             </a>
           </div>
@@ -65,6 +71,15 @@ export function Landing() {
                 </span>
                 <h3>{t(`landing.features.${feature.key}.title`)}</h3>
                 <p>{t(`landing.features.${feature.key}.text`)}</p>
+                {feature.id === 'extension' && (
+                  <div className="lp-stores">
+                    {[CHROME_STORE, FIREFOX_STORE].map((store) => (
+                      <a key={store.name} href={store.url}>
+                        {store.name}
+                      </a>
+                    ))}
+                  </div>
+                )}
               </article>
             ))}
           </div>

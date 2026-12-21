@@ -145,6 +145,24 @@
   opacity: 0.85;
 }
 
+/* Links to the extension's store pages, at the bottom of its card. */
+.lp-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: auto;
+  font-weight: 600;
+}
+
+.lp-stores a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.lp-stores a:hover {
+  color: var(--orange);
+}
+
 /* Self-hosting: text and terminal side by side, the terminal wraps below when there is no room. */
 
 .lp-selfhost {
