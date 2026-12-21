@@ -1,6 +1,6 @@
 import type { ApplicationContent } from '@jobist/shared';
 
-/** Columns of the export: everything the user typed, in the order of the form. */
+/** Columns of the export: everything the user typed, in the order of the form. Read back by import-csv.ts. */
 export const CSV_COLUMNS = ['company', 'position', 'status', 'appliedAt', 'location', 'salary', 'url', 'description', 'notes'] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
 

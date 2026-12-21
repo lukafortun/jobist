@@ -205,6 +205,22 @@ export const en = {
         other: '{count} applications could not be decrypted and will not be in the file.',
       },
     },
+    import: {
+      label: 'Import applications',
+      hint: 'A CSV file exported from Jobist. It is read in this browser, and the applications are encrypted before they are sent.',
+      open: 'Choose a file…',
+      notAnExport: 'This file is not a Jobist export: the company, position and status columns were not found.',
+      title: 'Import applications',
+      found: { zero: 'No new application in this file.', one: '{count} application to import.', other: '{count} applications to import.' },
+      known: {
+        one: '{count} is already in your vault: it will not change.',
+        other: '{count} are already in your vault: they will not change.',
+      },
+      invalid: { one: '{count} unreadable row, left out: {rows}.', other: '{count} unreadable rows, left out: {rows}.' },
+      confirm: 'Import',
+      busy: 'Importing…',
+      done: { one: '{count} application imported.', other: '{count} applications imported.' },
+    },
     delete: {
       title: 'Delete the account',
       label: 'Delete your account and all your applications',

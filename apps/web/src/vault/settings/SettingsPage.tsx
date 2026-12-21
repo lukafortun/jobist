@@ -7,18 +7,23 @@ import { Listbox } from '../../Listbox';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { toCsv } from './csv';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { ImportRow, type ImportAccess } from './ImportRow';
+import { Row } from './Row';
 import './settings.css';
 
-/** Settings: the account, this browser's preferences, the export of the data, and deleting the account. */
+/** Settings: the account, this browser's preferences, the export and import of the data, and deleting the account. */
 export function SettingsPage({
   email,
   rows,
+  importAccess,
   onLock,
   onLogOut,
 }: {
   email: string;
   /** The applications to export; null while they load, or if they could not be. The rest works without them. */
   rows: ApplicationRow[] | null;
+  /** To import applications; null until they are loaded, since those already there are left out. */
+  importAccess: ImportAccess | null;
   /** Locks the vault; also the way out once the account is deleted. */
   onLock: () => void;
   onLogOut: () => void;
@@ -66,6 +71,7 @@ export function SettingsPage({
 
         <Section title={t('settings.data')}>
           <ExportRow rows={rows} />
+          <ImportRow rows={rows} access={importAccess} />
         </Section>
 
         <Section title={t('settings.delete.title')}>
@@ -111,19 +117,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2>{title}</h2>
       {children}
     </section>
-  );
-}
-
-/** A setting: its name and what it does on the left, its control on the right. */
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="settings-row">
-      <div>
-        <p className="settings-label">{label}</p>
-        {hint && <p className="settings-hint">{hint}</p>}
-      </div>
-      <div className="settings-control">{children}</div>
-    </div>
   );
 }
 

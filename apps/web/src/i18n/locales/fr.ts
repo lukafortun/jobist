@@ -201,6 +201,22 @@ export const fr: PartialMessages<Messages> = {
         other: '{count} candidatures n’ont pas pu être déchiffrées et ne seront pas dans le fichier.',
       },
     },
+    import: {
+      label: 'Importer des candidatures',
+      hint: 'Un fichier CSV exporté depuis Jobist. Il est lu dans ce navigateur, et les candidatures sont chiffrées avant d’être envoyées.',
+      open: 'Choisir un fichier…',
+      notAnExport: 'Ce fichier n’est pas un export de Jobist : les colonnes entreprise, poste et statut sont introuvables.',
+      title: 'Importer des candidatures',
+      found: { zero: 'Aucune nouvelle candidature dans ce fichier.', one: '{count} candidature à importer.', other: '{count} candidatures à importer.' },
+      known: {
+        one: '{count} est déjà dans votre coffre : elle ne changera pas.',
+        other: '{count} sont déjà dans votre coffre : elles ne changeront pas.',
+      },
+      invalid: { one: '{count} ligne illisible, ignorée : {rows}.', other: '{count} lignes illisibles, ignorées : {rows}.' },
+      confirm: 'Importer',
+      busy: 'Import en cours…',
+      done: { one: '{count} candidature importée.', other: '{count} candidatures importées.' },
+    },
     delete: {
       title: 'Supprimer le compte',
       label: 'Supprimer votre compte et toutes vos candidatures',

@@ -48,6 +48,13 @@ export const deriveApplicationKeys = async (dek: Uint8Array<ArrayBuffer>): Promi
   return { content, urlIndex };
 };
 
+/** Why a content could not be saved, or null if it can: the checks of {@link encryptApplication}. */
+export const contentProblem = (content: ApplicationContent): "invalid_content" | "content_too_large" | null => {
+  if (!Value.Check(ApplicationContent, content)) return "invalid_content";
+  const size = new TextEncoder().encode(JSON.stringify(content)).length;
+  return size > APPLICATION_CONTENT_MAX_BYTES ? "content_too_large" : null;
+};
+
 /**
  * Validates and encrypts the content of an application.
  *
@@ -60,9 +67,9 @@ export const encryptApplication = async (
   keyVersion: number,
   content: ApplicationContent,
 ): Promise<EncryptedContent> => {
-  if (!Value.Check(ApplicationContent, content)) throw new Error("invalid_content");
+  const problem = contentProblem(content);
+  if (problem) throw new Error(problem);
   const plaintext = new TextEncoder().encode(JSON.stringify(content));
-  if (plaintext.length > APPLICATION_CONTENT_MAX_BYTES) throw new Error("content_too_large");
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
