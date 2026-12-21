@@ -127,6 +127,21 @@ export interface MeResponse {
  */
 export const DeleteAccountRequest = Type.Object({ authKey: Key });
 
+/**
+ * Body of `POST /auth/change-password`: the key of the current password, then the key of the new one and the DEK
+ * wrapped with it. The recovery key does not change.
+ */
+export const ChangePasswordRequest = Type.Object({ authKey: Key, newAuthKey: Key, wrap: PasswordWrap });
+export type ChangePasswordRequest = Static<typeof ChangePasswordRequest>;
+
+/** Body of `POST /auth/forgot-password`. `locale`: language of the email, as for {@link RegisterRequest}. */
+export const ForgotPasswordRequest = Type.Object({ email: Email, locale: Type.Optional(Type.String({ maxLength: 35 })) });
+/** Response of `POST /auth/forgot-password`: about the server only, the same whether the account exists or not. */
+export interface ForgotPasswordResponse {
+  /** `false` when this server sends no email: the client then goes straight to the recovery key. */
+  emailEnabled: boolean;
+}
+
 /** Body of `POST /auth/recovery`. */
 export const RecoveryRequest = Type.Object({ email: Email, recoveryAuthKey: Key });
 /** Response of `POST /auth/recovery`. */

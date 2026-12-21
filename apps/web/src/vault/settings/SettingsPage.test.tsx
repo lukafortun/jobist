@@ -10,7 +10,8 @@ import { SettingsPage } from './SettingsPage';
 
 // Deriving keys needs crypto.subtle, which jsdom lacks: the request itself is tested in @jobist/client.
 const deleteAccount = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/auth', async (importOriginal) => ({ ...(await importOriginal<typeof auth>()), deleteAccount }));
+const changePassword = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/auth', async (importOriginal) => ({ ...(await importOriginal<typeof auth>()), changePassword, deleteAccount }));
 
 const row = (content: ApplicationContent | null) => ({ application: { id: '1' }, content }) as ApplicationRow;
 const ROWS = [row({ v: 1, company: 'Acme', position: 'Dev', status: 'applied', location: 'Lyon' }), row(null)];
@@ -28,6 +29,7 @@ const click = (name: string | RegExp) => {
 beforeEach(() => {
   localStorage.clear();
   deleteAccount.mockReset();
+  changePassword.mockReset();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -41,6 +43,51 @@ describe('SettingsPage', () => {
     expect(onLock).toHaveBeenCalledOnce();
     click('Log out');
     expect(onLogOut).toHaveBeenCalledOnce();
+  });
+
+  describe('changing the password', () => {
+    const fill = (label: string, value: string) => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    };
+    const open = () => {
+      renderPage();
+      click('Change…');
+      expect(screen.getByLabelText('Current password')).toHaveFocus();
+    };
+
+    it('needs the current password, and says when it is done', async () => {
+      open();
+      fill('Current password', 'wrong');
+      fill('New password', 'Correct horse 42!');
+      fill('Confirm password', 'Correct horse 42!');
+      changePassword.mockRejectedValueOnce(new WrongPasswordError());
+      click('Change the password');
+      expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect password.');
+
+      fill('Current password', 'right');
+      click('Change the password');
+      expect(await screen.findByText('Password changed.')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+      expect(changePassword).toHaveBeenLastCalledWith('right', 'Correct horse 42!');
+    });
+
+    it('refuses a weak, mistyped or unchanged new password', () => {
+      open();
+      fill('Current password', 'Correct horse 42!');
+      fill('New password', 'short');
+      fill('Confirm password', 'short');
+      click('Change the password');
+      expect(screen.getByLabelText('New password')).toHaveFocus();
+
+      fill('New password', 'Correct horse 42!');
+      click('Change the password');
+      expect(screen.getByText('Passwords do not match.')).toBeInTheDocument();
+
+      fill('Confirm password', 'Correct horse 42!');
+      click('Change the password');
+      expect(screen.getByRole('alert')).toHaveTextContent('same as the current one');
+      expect(changePassword).not.toHaveBeenCalled();
+    });
   });
 
   it('remembers the automatic lock delay', () => {

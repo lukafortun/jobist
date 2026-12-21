@@ -1,5 +1,5 @@
 /**
- * Emails of the registration.
+ * Emails of the registration, and of forgotten passwords.
  *
  * @module
  */
@@ -52,6 +52,35 @@ const ALREADY_REGISTERED: Record<MailLocale, MailTexts> = {
   },
 };
 
+const FORGOT_PASSWORD: Record<MailLocale, MailTexts> = {
+  en: {
+    subject: "Choose a new Jobist password",
+    title: "Forgot your password?",
+    intro: [
+      "Someone (hopefully you) asked to change the password of your Jobist account.",
+      "Have your recovery key ready: the 64 characters you were shown when you signed up. It is needed to choose a new password.",
+    ],
+    button: "Choose a new password",
+    notes: [
+      "Your data is encrypted: without your password or your recovery key, nobody can get it back, not even the administrator of this server.",
+      "If it was not you, ignore this email: your password was not changed. Never give your recovery key to anyone.",
+    ],
+  },
+  fr: {
+    subject: "Choisissez un nouveau mot de passe Jobist",
+    title: "Mot de passe oublié\u00a0?",
+    intro: [
+      "Quelqu’un (vous, en principe) a demandé à changer le mot de passe de votre compte Jobist.",
+      "Préparez votre clé de récupération\u00a0: les 64 caractères affichés à votre inscription. Elle est nécessaire pour choisir un nouveau mot de passe.",
+    ],
+    button: "Choisir un nouveau mot de passe",
+    notes: [
+      "Vos données sont chiffrées\u00a0: sans votre mot de passe ni votre clé de récupération, personne ne peut les récupérer, pas même l’administrateur de ce serveur.",
+      "Si ce n’était pas vous, ignorez cet e-mail\u00a0: votre mot de passe n’a pas changé. Ne donnez jamais votre clé de récupération à personne.",
+    ],
+  },
+};
+
 const render = (to: string, publicUrl: string, locale: MailLocale, { button, ...texts }: MailTexts, url: string): Mail =>
   renderMail({ to, publicUrl, locale, ...texts, action: { label: button, url } });
 
@@ -62,3 +91,7 @@ export const verificationMail = (to: string, publicUrl: string, locale: MailLoca
 /** Email sent instead of a verification link when the address already has an account. */
 export const alreadyRegisteredMail = (to: string, publicUrl: string, locale: MailLocale): Mail =>
   render(to, publicUrl, locale, ALREADY_REGISTERED[locale], `${publicUrl}/app`);
+
+/** Email that explains how to choose a new password. No token: the page it opens asks for the recovery key. */
+export const forgotPasswordMail = (to: string, publicUrl: string, locale: MailLocale): Mail =>
+  render(to, publicUrl, locale, FORGOT_PASSWORD[locale], `${publicUrl}/recover#email=${encodeURIComponent(to)}`);

@@ -12,6 +12,7 @@ export const fr: PartialMessages<Messages> = {
   errors: {
     invalidCredentials: 'E-mail ou mot de passe incorrect.',
     wrongPassword: 'Mot de passe incorrect.',
+    wrongRecoveryKey: 'Cette clé de récupération n’est pas celle de ce compte. Vérifiez l’e-mail et la clé.',
     accountExists: 'Un compte existe déjà avec cet e-mail.',
     registrationClosed: 'Les inscriptions sont fermées sur cette instance.',
     tooManyRequests: 'Trop de tentatives. Attendez une minute et réessayez.',
@@ -99,7 +100,9 @@ export const fr: PartialMessages<Messages> = {
       met: 'respectée',
       unmet: 'non respectée',
     },
+    newPassword: 'Nouveau mot de passe',
     confirmPassword: 'Confirmer le mot de passe',
+    backToLogin: 'Retour à la connexion',
     showPassword: 'Afficher le mot de passe',
     hidePassword: 'Masquer le mot de passe',
     passwordMismatch: 'Les mots de passe ne correspondent pas.',
@@ -120,6 +123,23 @@ export const fr: PartialMessages<Messages> = {
     checkEmail: {
       title: 'Consultez votre boîte de réception',
       text: 'Nous avons envoyé un lien à {email}. Ouvrez-le pour activer votre compte. (Si cette adresse a déjà un compte, vous recevrez à la place un e-mail qui vous le signale.)',
+    },
+    forgot: {
+      link: 'Mot de passe oublié ?',
+      title: 'Mot de passe oublié ?',
+      text: 'Entrez votre adresse e-mail : nous vous enverrons la marche à suivre pour en choisir un nouveau.',
+      needKey: 'Vous aurez besoin de votre clé de récupération, affichée à votre inscription. Vos données sont chiffrées : sans cette clé, personne ne peut les récupérer.',
+      submit: 'Envoyer l’e-mail',
+      sentTitle: 'Vérifiez votre boîte de réception',
+      sentText: 'Si {email} a un compte, un e-mail explique comment choisir un nouveau mot de passe.',
+    },
+    recover: {
+      title: 'Choisir un nouveau mot de passe',
+      text: 'Votre clé de récupération déverrouille vos données. Vos navigateurs et vos extensions seront déconnectés.',
+      malformedKey: 'Une clé de récupération a 64 caractères : des chiffres, et des lettres de a à f.',
+      submit: 'Changer le mot de passe',
+      doneTitle: 'Mot de passe changé',
+      doneText: 'Voici votre nouvelle clé de récupération : celle que vous venez d’utiliser ne fonctionne plus. Notez-la en lieu sûr : elle ne sera plus jamais affichée, et personne ne pourra la retrouver pour vous.',
     },
     emailVerified: {
       title: 'E-mail confirmé',
@@ -154,6 +174,16 @@ export const fr: PartialMessages<Messages> = {
 
   settings: {
     account: 'Compte',
+    password: {
+      hint: 'Le changer déconnecte vos autres navigateurs et vos extensions. Votre clé de récupération reste la même.',
+      open: 'Changer…',
+      title: 'Changer votre mot de passe',
+      text: 'Vos autres navigateurs et vos extensions seront déconnectés. Votre clé de récupération reste la même.',
+      current: 'Mot de passe actuel',
+      same: 'Le nouveau mot de passe est identique à l’actuel.',
+      confirm: 'Changer le mot de passe',
+      done: 'Mot de passe changé.',
+    },
     preferences: 'Préférences',
     minutes: { one: '{count} minute', other: '{count} minutes' },
     hours: { one: '{count} heure', other: '{count} heures' },
@@ -311,12 +341,12 @@ export const fr: PartialMessages<Messages> = {
 
   privacy: {
     title: 'Politique de confidentialité',
-    updated: 'Dernière mise à jour : 16 décembre 2026',
+    updated: 'Dernière mise à jour : 21 décembre 2026',
     intro:
       'Jobist est conçu pour que son serveur ne puisse pas lire vos candidatures : elles sont chiffrées dans votre navigateur, avec une clé que seul votre mot de passe déverrouille. Cette page explique ce que le serveur jobist.org et l’extension traitent malgré tout, et pourquoi. Ces données servent uniquement à faire fonctionner le service auquel vous vous êtes inscrit, et ne sont jamais vendues ni partagées à des fins publicitaires. Si vous utilisez Jobist sur un autre serveur, c’est son responsable qui en répond.',
     readable: {
       title: 'Ce que le serveur peut lire',
-      email: 'Votre adresse e-mail : pour vous connecter, et pour vous envoyer les e-mails de confirmation de votre compte.',
+      email: 'Votre adresse e-mail : pour vous connecter, et pour vous envoyer les e-mails liés à votre compte (confirmation, mot de passe oublié).',
       keys: 'Des clés dérivées de votre mot de passe et de votre clé de récupération, conservées sous forme d’empreintes : elles prouvent votre identité. Votre mot de passe et votre clé de récupération eux-mêmes ne quittent jamais votre navigateur.',
       sessions:
         'Des informations techniques sur vos sessions : le navigateur utilisé, la date de connexion et de dernière activité. Pour l’extension, le nom de l’appareil et sa dernière utilisation.',

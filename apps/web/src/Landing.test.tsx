@@ -71,6 +71,7 @@ describe('isVaultPath', () => {
     expect(isVaultPath('/app')).toBe(true);
     expect(isVaultPath('/app/saved')).toBe(true);
     expect(isVaultPath('/verify')).toBe(true);
+    expect(isVaultPath('/recover')).toBe(true);
     expect(isVaultPath('/')).toBe(false);
     expect(isVaultPath('/application')).toBe(false);
     expect(isVaultPath('/anything')).toBe(false);

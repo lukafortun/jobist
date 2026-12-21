@@ -4,6 +4,7 @@ import { LanguageSelect } from '../../LanguageSelect';
 import type { ApplicationRow } from '../../lib/applications';
 import { AUTO_LOCK_DELAYS, getAutoLock, setAutoLock, type AutoLockDelay } from '../../lib/auto-lock';
 import { Listbox } from '../../Listbox';
+import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { toCsv } from './csv';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
 import './settings.css';
@@ -24,6 +25,7 @@ export function SettingsPage({
 }) {
   const { t } = useI18n();
   const [deleting, setDeleting] = useState(false);
+  const [password, setPassword] = useState<'unchanged' | 'changing' | 'changed'>('unchanged');
   return (
     <>
       <h1 className="vault-title">{t('vault.nav.settings')}</h1>
@@ -37,6 +39,20 @@ export function SettingsPage({
               {t('vault.logOut')}
             </button>
           </Row>
+          <Row label={t('auth.password')} hint={t('settings.password.hint')}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setPassword('changing');
+              }}
+            >
+              {t('settings.password.open')}
+            </button>
+          </Row>
+          <p role="status" className="field-message" data-tone="success">
+            {password === 'changed' && t('settings.password.done')}
+          </p>
         </Section>
 
         <Section title={t('settings.preferences')}>
@@ -66,6 +82,16 @@ export function SettingsPage({
           </Row>
         </Section>
       </div>
+      {password === 'changing' && (
+        <ChangePasswordDialog
+          onChanged={() => {
+            setPassword('changed');
+          }}
+          onClose={() => {
+            setPassword('unchanged');
+          }}
+        />
+      )}
       {deleting && (
         <DeleteAccountDialog
           email={email}

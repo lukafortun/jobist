@@ -102,6 +102,19 @@
   font-weight: 500;
 }
 
+/* "Forgotten password?", under the password. */
+
+.auth-forgot {
+  align-self: flex-start;
+  font-size: 0.8125rem;
+}
+
+.auth-key-input {
+  font-family: 'Roboto Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+  resize: vertical;
+}
+
 /* Actions */
 
 .auth-submit {
