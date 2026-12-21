@@ -84,6 +84,7 @@ describe("POST /auth/register with email verification", () => {
     await waitForMails(1);
     expect(mails[0]).toMatchObject({ to: account.email, subject: "Confirm your Jobist account" });
     expect(mails[0]?.text).toContain("https://jobist.example/verify#token=");
+    expect(mails[0]?.html).toContain(`href="https://jobist.example/verify#token=${tokenOf(mails[0]!)}"`);
   });
 
   it("answers exactly the same for a taken email, and warns its owner instead", async () => {
@@ -97,7 +98,28 @@ describe("POST /auth/register with email verification", () => {
     await waitForMails(1);
     expect(mails[0]).toMatchObject({ to: existing.email, subject: "Sign-up attempt on your Jobist account" });
     expect(mails[0]?.text).not.toContain("#token=");
+    expect(mails[0]?.html).not.toContain("#token=");
     expect(await db.$count(pendingRegistrations)).toBe(0);
+  });
+
+  it("writes both emails in the language of the request", async () => {
+    const server = app();
+    const account = { ...newAccount(), locale: "fr" };
+    await request(server).post("/auth/register").send(account).expect(202);
+    await waitForMails(1);
+    expect(mails[0]?.subject).toBe("Confirmez votre compte Jobist");
+    expect(mails[0]?.html).toContain('<html lang="fr">');
+
+    await request(server).post("/auth/verify-email").send({ token: tokenOf(mails[0]!) }).expect(201);
+    await request(server).post("/auth/register").send({ ...newAccount(account.email), locale: "fr" }).expect(202);
+    await waitForMails(2);
+    expect(mails[1]?.subject).toBe("Tentative d’inscription sur votre compte Jobist");
+  });
+
+  it("writes in English when it does not know the language, rather than refusing the account", async () => {
+    await request(app()).post("/auth/register").send({ ...newAccount(), locale: "de" }).expect(202);
+    await waitForMails(1);
+    expect(mails[0]?.subject).toBe("Confirm your Jobist account");
   });
 
   it("still answers 403 to everyone when registration is closed", async () => {

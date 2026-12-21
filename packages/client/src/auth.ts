@@ -91,8 +91,12 @@ export type RegisterResult =
   /** Email verification is on: a link was sent, the account exists once it is opened. */
   | { kind: 'verification-sent'; recoveryKey: string };
 
-/** Creates the account, then logs in; or, if the server verifies emails, sends the verification link. */
-export async function register(api: Api, email: string, password: string): Promise<RegisterResult> {
+/**
+ * Creates the account, then logs in; or, if the server verifies emails, sends the verification link.
+ *
+ * @param locale - Language of that email, e.g. `fr`. The server falls back to English.
+ */
+export async function register(api: Api, email: string, password: string, locale: string): Promise<RegisterResult> {
   // Only the Argon2 parameters are reused: a new account gets its own random salt.
   const { kdfParams } = await api.post<PreloginResponse>('/auth/prelogin', { email });
   const kdfSalt = randomBytes(16);
@@ -115,6 +119,7 @@ export async function register(api: Api, email: string, password: string): Promi
       password: { wrappedKey: toB64(passwordWrap.wrapped), iv: toB64(passwordWrap.iv), kdfSalt: toB64(kdfSalt), kdfParams },
       recovery: { wrappedKey: toB64(recoveryWrap.wrapped), iv: toB64(recoveryWrap.iv) },
     },
+    locale,
   });
 
   if ('verificationSent' in res) return { kind: 'verification-sent', recoveryKey: formatRecoveryKey(recoveryKey) };

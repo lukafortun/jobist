@@ -1,7 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithI18n } from '../test-utils';
+import { register } from '../lib/auth';
 import { AuthForm } from './AuthForm';
+
+vi.mock('../lib/auth', async (original) => ({ ...(await original<object>()), register: vi.fn() }));
 
 const renderRegister = () => {
   const onRegistered = vi.fn();
@@ -90,6 +93,20 @@ describe('sign-up form checks', () => {
     expect(screen.getByText('Enter your email address.')).toBeInTheDocument();
     expect(screen.getByText(/at least 12 characters/).closest('li')).toHaveAttribute('data-state', 'unmet');
     expect(screen.getByText('Type your password again.')).toBeInTheDocument();
+  });
+
+  it('sends the language of the page, for the confirmation email', async () => {
+    const onRegistered = vi.fn();
+    vi.mocked(register).mockResolvedValue({ kind: 'verification-sent', recoveryKey: 'ab12' });
+    renderWithI18n(<AuthForm mode="register" onRegistered={onRegistered} onSwitch={vi.fn()} />, 'fr');
+    type(screen.getByLabelText('E-mail'), 'ada@example.com');
+    type(screen.getByLabelText('Mot de passe'), 'Correct horse 42!');
+    type(screen.getByLabelText('Confirmer le mot de passe'), 'Correct horse 42!');
+    fireEvent.click(screen.getByRole('button', { name: 'S’inscrire' }));
+    await waitFor(() => {
+      expect(onRegistered).toHaveBeenCalled();
+    });
+    expect(register).toHaveBeenCalledWith('ada@example.com', 'Correct horse 42!', 'fr');
   });
 
   it('is translated', () => {
