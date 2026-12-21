@@ -26,6 +26,7 @@ describe('SaveForm', () => {
     expect(screen.getByText(/description is saved too \(11 characters\)/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Salary'), { target: { value: '50k€' } });
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: ' Ask for Ada.\n' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save this posting' }));
 
     expect(await screen.findByText('Saved to your vault.')).toBeInTheDocument();
@@ -37,6 +38,7 @@ describe('SaveForm', () => {
       location: 'Lyon',
       salary: '50k€',
       description: 'Build APIs.',
+      notes: 'Ask for Ada.',
     });
     expect(onSaved).toHaveBeenCalled();
   });

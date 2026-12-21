@@ -24,7 +24,7 @@ import {
   logout,
   normalizeServerUrl,
   unlock,
-  updateStatus,
+  updateSaved,
   VaultError,
 } from './vault';
 
@@ -247,29 +247,30 @@ describe('applications', () => {
     ]);
   });
 
-  it('updates the status and the date, keeps the rest, and creates nothing', async () => {
+  it('updates the status, the date and the notes, keeps the rest, and creates nothing', async () => {
     await connectAndLogIn();
     await addApplication({ company: 'Sirius Tech', position: 'Backend', status: 'saved', url: posting, salary: '45k€' });
     const [row] = await findByUrl(posting);
 
-    const updated = await updateStatus(row!, 'applied', '2026-01-15');
+    const updated = await updateSaved(row!, { status: 'applied', appliedAt: '2026-01-15', notes: 'Ask for Ada.' });
     expect(server.applications).toHaveLength(1);
     expect(updated.application.revision).toBe(2);
     const [stored] = await findByUrl(posting);
     expect(stored!.content).toEqual(updated.content);
-    expect(stored!.content).toMatchObject({ company: 'Sirius Tech', salary: '45k€', status: 'applied', appliedAt: '2026-01-15' });
+    expect(stored!.content).toMatchObject({ company: 'Sirius Tech', salary: '45k€', status: 'applied', appliedAt: '2026-01-15', notes: 'Ask for Ada.' });
     expect(stored!.content.statusHistory?.map(({ status }) => status)).toEqual(['saved', 'applied']);
 
-    // Back to saved, by mistake: the date goes too.
-    expect((await updateStatus(updated, 'saved', undefined)).content).not.toHaveProperty('appliedAt');
+    const emptied = await updateSaved(updated, { status: 'saved', appliedAt: undefined, notes: undefined });
+    expect(emptied.content).not.toHaveProperty('appliedAt');
+    expect(emptied.content).not.toHaveProperty('notes');
   });
 
   it('does not overwrite a change made elsewhere', async () => {
     await connectAndLogIn();
     await addApplication({ company: 'Sirius Tech', position: 'Backend', status: 'saved', url: posting });
     const [row] = await findByUrl(posting);
-    await updateStatus(row!, 'interview', undefined);
-    await expect(updateStatus(row!, 'applied', undefined)).rejects.toMatchObject({ code: 'revision_conflict' });
+    await updateSaved(row!, { status: 'interview', appliedAt: undefined, notes: undefined });
+    await expect(updateSaved(row!, { status: 'applied', appliedAt: undefined, notes: undefined })).rejects.toMatchObject({ code: 'revision_conflict' });
   });
 
   it('needs the vault unlocked', async () => {

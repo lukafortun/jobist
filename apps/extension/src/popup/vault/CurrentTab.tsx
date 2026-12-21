@@ -5,7 +5,7 @@ import { SaveForm } from './SaveForm';
 import { useCurrentTab } from './useCurrentTab';
 
 /**
- * The current page: a form to save it, filled from the page; or, if it is already in the vault, its status to update.
+ * The current page: a form to save it, filled from the page; or, if it is already in the vault, its status and notes to update.
  * Saving it a second time (applying again a year later…) is still possible, but has to be asked for.
  */
 export function CurrentTab({ quickSave }: { quickSave: boolean }) {

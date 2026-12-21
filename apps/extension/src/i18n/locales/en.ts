@@ -48,6 +48,7 @@ export const en = {
     status: 'Status',
     appliedAt: 'Applied on',
     description: 'Description',
+    notes: 'Notes',
     descriptionFound: {
       one: 'The posting’s description is saved too ({count} character).',
       other: 'The posting’s description is saved too ({count} characters).',
@@ -96,6 +97,7 @@ export const en = {
     tooManyRequests: 'Too many attempts. Wait a minute and try again.',
     revisionConflict: 'This application was changed elsewhere. Close and reopen the extension to get the latest version.',
     server: 'Server error ({status} {code}).',
+    contentTooLarge: 'This application is too large to be saved: shorten the description or the notes.',
     unreachable: 'Server unreachable.',
     unexpected: 'Unexpected error.',
     unexpectedDetail: 'Unexpected error: {message}',

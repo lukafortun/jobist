@@ -12,6 +12,7 @@ export const describeError = (t: I18n['t'], error: unknown): string => {
     return t('errors.server', { status: error.status, code: error.code });
   }
   if (error instanceof TypeError) return t('errors.unreachable');
+  if (error instanceof Error && error.message === 'content_too_large') return t('errors.contentTooLarge');
   // Shown as is: during the alpha, an unexpected error is more useful with its message.
   return error instanceof Error && error.message
     ? t('errors.unexpectedDetail', { message: error.message })
