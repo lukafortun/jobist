@@ -1,3 +1,4 @@
+import { today } from '@jobist/client';
 import { APPLICATION_STATUSES, type ApplicationStatus } from '@jobist/shared';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useI18n } from '../../i18n';
@@ -30,11 +31,16 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
   const [salary, setSalary] = useState(posting.salary ?? '');
   const [description, setDescription] = useState(posting.description ?? '');
   const [status, setStatus] = useState<ApplicationStatus>('saved');
+  /** Date of the application, as typed; `null` until the user touches it. */
+  const [typedDate, setTypedDate] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const { busy, error, run } = useAction(async () => {
     setDone(true);
     await onSaved();
   });
+
+  // Usually saved the day it is sent. An application already further along was sent some other day: left to the user.
+  const appliedAt = status === 'saved' ? '' : (typedDate ?? (status === 'applied' ? today() : ''));
 
   /** Note under a field the page did not give, until the user fills it. */
   const missing = (found: string | undefined, value: string, note = t('save.missing')) =>
@@ -57,6 +63,7 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
         position: position.trim(),
         status,
         url,
+        ...(appliedAt && { appliedAt }),
         ...(location.trim() && { location: location.trim() }),
         ...(salary.trim() && { salary: salary.trim() }),
         ...(description.trim() && { description: description.trim() }),
@@ -99,6 +106,9 @@ export function SaveForm({ url, posting, again, quickSave, onSaved }: Props) {
           ))}
         </select>
       </label>
+      {status !== 'saved' && (
+        <Field label={t('save.appliedAt')} type="date" max={today()} value={appliedAt} onChange={setTypedDate} />
+      )}
       {posting.description ? (
         <p className="muted">{t('save.descriptionFound', { count: posting.description.length })}</p>
       ) : (

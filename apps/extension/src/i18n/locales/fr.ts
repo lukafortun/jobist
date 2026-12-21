@@ -45,6 +45,7 @@ export const fr: PartialMessages<Messages> = {
     location: 'Localisation',
     salary: 'Salaire',
     status: 'Statut',
+    appliedAt: 'Date de candidature',
     description: 'Description',
     descriptionFound: {
       one: 'La description de l’annonce est aussi sauvegardée ({count} caractère).',

@@ -1,3 +1,4 @@
+import { today } from '@jobist/client';
 import { fireEvent, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -66,6 +67,59 @@ describe('SaveForm', () => {
       status: 'saved',
       url: 'https://jobs.example.com/43',
       description: 'Draw things.',
+    });
+  });
+
+  describe('application date', () => {
+    const posting = { company: 'Sirius Tech', position: 'Designer', description: 'Draw things.' };
+    const url = 'https://jobs.example.com/45';
+    const open = () => {
+      renderWithI18n(<SaveForm url={url} posting={posting} again={false} quickSave={false} onSaved={() => Promise.resolve()} />);
+    };
+    const setStatus = (value: string) => {
+      fireEvent.change(screen.getByLabelText('Status'), { target: { value } });
+    };
+    const setDate = (value: string) => {
+      fireEvent.change(screen.getByLabelText('Applied on'), { target: { value } });
+    };
+    const save = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save this posting' }));
+      await screen.findByText('Saved to your vault.');
+    };
+
+    it('is today when the posting is saved as applied', async () => {
+      open();
+      expect(screen.queryByLabelText('Applied on')).not.toBeInTheDocument();
+      setStatus('applied');
+      expect(screen.getByLabelText('Applied on')).toHaveValue(today());
+      await save();
+      expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'applied', appliedAt: today() });
+    });
+
+    it('can be changed', async () => {
+      open();
+      setStatus('applied');
+      setDate('2026-01-15');
+      await save();
+      expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'applied', appliedAt: '2026-01-15' });
+    });
+
+    it('is not guessed for an application already further along', async () => {
+      open();
+      setStatus('applied');
+      setStatus('interview');
+      expect(screen.getByLabelText('Applied on')).toHaveValue('');
+      await save();
+      expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'interview' });
+    });
+
+    it('is left out of a posting not applied to', async () => {
+      open();
+      setStatus('applied');
+      setDate('2026-01-15');
+      setStatus('saved');
+      await save();
+      expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'saved' });
     });
   });
 

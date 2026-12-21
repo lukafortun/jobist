@@ -45,6 +45,7 @@ export const en = {
     location: 'Location',
     salary: 'Salary',
     status: 'Status',
+    appliedAt: 'Applied on',
     description: 'Description',
     descriptionFound: {
       one: 'The posting’s description is saved too ({count} character).',
