@@ -135,6 +135,7 @@ pnpm dev                                        # API on :3000, web app on http:
 | Command | |
 | --- | --- |
 | `pnpm test` | All tests: unit, API integration (in-memory PostgreSQL), front components |
+| `pnpm e2e` | End-to-end tests: Chromium and Firefox against the real stack, started in Docker for the time of the tests. First: `pnpm exec playwright install chromium firefox` |
 | `pnpm lint` | ESLint, with strict type-checked rules |
 | `pnpm typecheck` | TypeScript in every package |
 | `pnpm build` | Builds every app |
@@ -177,4 +178,5 @@ packages/
   shared/      Schemas and types shared by the API and the clients
   sites/       Reads job postings out of web pages, with a configuration per job site
 deploy/        Docker Compose, Helm chart
+e2e/           End-to-end tests (Playwright)
 ```
