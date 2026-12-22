@@ -1,6 +1,7 @@
 /** Steps shared by the tests, done like a user would: on the screen, by the names they read. */
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
+import { linkInMail } from './mailbox';
 
 export interface Account {
   email: string;
@@ -20,19 +21,28 @@ export const saveRecoveryKey = async (page: Page) => {
   return key;
 };
 
-/** Creates an account of its own for the test, and leaves its vault open. */
-export const signUp = async (page: Page): Promise<Account> => {
-  const email = `${randomUUID()}@example.com`;
+export const newEmail = () => `${randomUUID()}@example.com`;
+
+/** Fills the sign-up form and sends it. What shows next is the same whether or not the address has an account. */
+export const submitSignUp = async (page: Page, email: string) => {
   await page.goto('/app');
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirm password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign up' }).click();
-  // The first account of the server is its administrator: the title says so.
-  await expect(page.getByRole('heading', { name: 'Account created' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
+};
+
+/** Creates an account of its own for the test, confirms its address, and leaves its vault open. */
+export const signUp = async (page: Page): Promise<Account> => {
+  const email = newEmail();
+  await submitSignUp(page, email);
   const recoveryKey = await saveRecoveryKey(page);
-  await expect(vaultTitle(page)).toBeVisible();
+  await page.goto(await linkInMail(email, 'Confirm your Jobist account'));
+  await expect(page.getByRole('heading', { name: 'Email confirmed' })).toBeVisible();
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await logIn(page, { email, password: PASSWORD });
   return { email, password: PASSWORD, recoveryKey };
 };
 
@@ -61,11 +71,17 @@ export const lockAndUnlock = async (page: Page, password: string) => {
   await expect(vaultTitle(page)).toBeVisible();
 };
 
-export const addApplication = async (page: Page, fields: { company: string; position: string; notes?: string }) => {
+export const openSettings = async (page: Page) => {
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+};
+
+export const addApplication = async (page: Page, fields: { company: string; position: string; url?: string; notes?: string }) => {
   await page.getByRole('button', { name: 'Add a posting' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a posting' });
   await dialog.getByLabel('Company').fill(fields.company);
   await dialog.getByLabel('Position').fill(fields.position);
+  if (fields.url !== undefined) await dialog.getByLabel('Posting URL').fill(fields.url);
   if (fields.notes !== undefined) await dialog.getByLabel('Notes').fill(fields.notes);
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(dialog).toBeHidden();

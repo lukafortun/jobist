@@ -1,19 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { addApplication, logOut, openApplication, row, signUp } from '../helpers';
+import { addApplication, logOut, openApplication, openSettings, row, signUp } from '../helpers';
 
 test('moves applications to another account with an export', async ({ page }) => {
   await signUp(page);
   await addApplication(page, { company: 'Acme', position: 'Developer', notes: 'Said "yes", then\nnothing; é' });
   await addApplication(page, { company: 'Globex', position: 'Designer' });
 
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page);
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download (2)' }).click();
   const file = await (await downloading).path();
   await logOut(page);
 
   await signUp(page);
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page);
   const choosing = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose a file…' }).click();
   await (await choosing).setFiles(file);
