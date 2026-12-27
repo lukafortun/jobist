@@ -42,7 +42,7 @@ export function LoginScreen({ serverUrl, onDone }: { serverUrl: string; onDone: 
       <button type="submit" className="btn" disabled={busy}>
         {t(busy ? 'common.derivingKeys' : 'common.logIn')}
       </button>
-      <button type="button" className="link-button" disabled={busy} onClick={() => void run(disconnect)}>
+      <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void run(disconnect)}>
         {t('login.otherServer')}
       </button>
     </form>

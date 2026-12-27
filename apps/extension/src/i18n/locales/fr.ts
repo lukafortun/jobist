@@ -42,7 +42,7 @@ export const fr: PartialMessages<Messages> = {
     noPosting: 'Ouvrez une annonce pour la sauvegarder.',
     reading: 'Lecture de la page…',
     alreadySaved: 'Déjà dans votre coffre',
-    saveAnother: 'Sauvegarder une autre candidature pour cette page',
+    saveAnother: 'Sauvegarder une autre candidature',
   },
 
   save: {
@@ -67,10 +67,21 @@ export const fr: PartialMessages<Messages> = {
     done: 'Sauvegardée dans votre coffre.',
   },
 
+  calendar: {
+    pick: 'Choisir une date',
+    previous: 'Mois précédent',
+    next: 'Mois suivant',
+    today: 'Aujourd’hui',
+    clear: 'Effacer',
+  },
+
   update: {
-    submit: 'Mettre à jour',
-    busy: 'Mise à jour…',
-    done: 'Mise à jour enregistrée.',
+    appliedOn: 'Candidature du {date}',
+    edit: 'Modifier',
+    cancel: 'Annuler',
+    submit: 'Enregistrer',
+    busy: 'Enregistrement…',
+    done: 'Modifications enregistrées.',
     newerVersion: 'Enregistrée par une version plus récente de Jobist : mettez l’extension à jour pour la modifier.',
   },
 

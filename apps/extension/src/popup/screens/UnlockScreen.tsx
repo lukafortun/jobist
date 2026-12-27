@@ -36,7 +36,7 @@ export function UnlockScreen({ device, onDone }: { device: Device; onDone: () =>
       <button type="submit" className="btn" disabled={busy}>
         {t(busy ? 'common.derivingKeys' : 'unlock.title')}
       </button>
-      <button type="button" className="link-button" disabled={busy} onClick={() => void run(logout)}>
+      <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void run(logout)}>
         {t('common.logOut')}
       </button>
     </form>

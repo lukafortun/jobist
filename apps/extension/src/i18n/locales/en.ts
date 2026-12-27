@@ -42,7 +42,7 @@ export const en = {
     noPosting: 'Open a job posting to save it.',
     reading: 'Reading the page…',
     alreadySaved: 'Already in your vault',
-    saveAnother: 'Save another application for this page',
+    saveAnother: 'Save another application',
   },
 
   save: {
@@ -67,10 +67,21 @@ export const en = {
     done: 'Saved to your vault.',
   },
 
+  calendar: {
+    pick: 'Pick a date',
+    previous: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    clear: 'Clear',
+  },
+
   update: {
-    submit: 'Update',
-    busy: 'Updating…',
-    done: 'Updated.',
+    appliedOn: 'Applied on {date}',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    submit: 'Save',
+    busy: 'Saving…',
+    done: 'Changes saved.',
     newerVersion: 'Saved by a newer version of Jobist: update the extension to edit it.',
   },
 
