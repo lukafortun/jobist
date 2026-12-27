@@ -47,9 +47,13 @@ jobs:
           check apps/web/package.json "$(jq -r .version apps/web/package.json)"
           check deploy/helm/jobist/Chart.yaml "$(sed -n 's/^appVersion: *//p' deploy/helm/jobist/Chart.yaml)"
 
+  e2e:
+    needs: check
+    uses: ./.github/workflows/e2e.yml
+
   images:
     name: Publish ${{ matrix.name }}
-    needs: check
+    needs: [check, e2e] # nothing is published if a test fails
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
