@@ -1,11 +1,13 @@
 # End-to-end tests: Chromium and Firefox against the real stack, in Docker. Slower than the other tests, so not on every
-# pull request: run before publishing a server version (release.yml), or by hand on any branch (Actions > End-to-end
-# tests > Run workflow).
+# pull request: run before publishing a server version (release.yml), on pull requests that change these tests or the
+# stack, or by hand on any branch (Actions > End-to-end tests > Run workflow).
 name: End-to-end tests
 
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
+    paths: ['e2e/**', '.github/workflows/e2e.yml', 'deploy/compose/compose.yaml', '**/Dockerfile']
 
 permissions:
   contents: read
