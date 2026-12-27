@@ -68,9 +68,12 @@ export const en = {
   },
 
   update: {
-    submit: 'Update',
-    busy: 'Updating…',
-    done: 'Updated.',
+    appliedOn: 'Applied on {date}',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    submit: 'Save',
+    busy: 'Saving…',
+    done: 'Changes saved.',
     newerVersion: 'Saved by a newer version of Jobist: update the extension to edit it.',
   },
 

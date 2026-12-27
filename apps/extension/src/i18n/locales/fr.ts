@@ -68,9 +68,12 @@ export const fr: PartialMessages<Messages> = {
   },
 
   update: {
-    submit: 'Mettre à jour',
-    busy: 'Mise à jour…',
-    done: 'Mise à jour enregistrée.',
+    appliedOn: 'Candidature du {date}',
+    edit: 'Modifier',
+    cancel: 'Annuler',
+    submit: 'Enregistrer',
+    busy: 'Enregistrement…',
+    done: 'Modifications enregistrées.',
     newerVersion: 'Enregistrée par une version plus récente de Jobist : mettez l’extension à jour pour la modifier.',
   },
 

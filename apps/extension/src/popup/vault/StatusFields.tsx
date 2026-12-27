@@ -9,17 +9,19 @@ interface Props {
   /** `YYYY-MM-DD`, or empty. Not asked for a posting that is only saved. */
   appliedAt: string;
   onAppliedAt: (date: string) => void;
+  autoFocus?: boolean;
 }
 
 /** The status of an application, and the date it was sent once it was. */
-export function StatusFields({ status, onStatus, appliedAt, onAppliedAt }: Props) {
+export function StatusFields({ status, onStatus, appliedAt, onAppliedAt, autoFocus = false }: Props) {
   const { t } = useI18n();
   return (
-    <>
+    <div className="field-row">
       <label className="field">
         {t('save.status')}
         <select
           className="input"
+          autoFocus={autoFocus}
           value={status}
           onChange={(e) => {
             onStatus(e.target.value as ApplicationStatus);
@@ -35,6 +37,6 @@ export function StatusFields({ status, onStatus, appliedAt, onAppliedAt }: Props
       {status !== 'saved' && (
         <Field label={t('save.appliedAt')} type="date" max={today()} value={appliedAt} onChange={onAppliedAt} />
       )}
-    </>
+    </div>
   );
 }
