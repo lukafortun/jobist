@@ -2,6 +2,7 @@ import { canEdit, type DecryptedRow } from '@jobist/client';
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Icon } from '../components/Icon';
+import { formatDate } from './date';
 import { EditForm } from './EditForm';
 
 interface Props {
@@ -17,7 +18,7 @@ export function SavedApplication({ row, onUpdated }: Props) {
   const [mode, setMode] = useState<'read' | 'edit' | 'cancelled' | 'updated'>('read');
 
   // A plain date, without a time: read and written in UTC, so it is the same everywhere.
-  const date = content.appliedAt && new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(content.appliedAt));
+  const date = content.appliedAt && formatDate(content.appliedAt, locale);
 
   return (
     <article className="stack" aria-label={`${content.company} — ${content.position}`}>

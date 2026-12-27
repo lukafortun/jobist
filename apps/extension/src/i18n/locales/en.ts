@@ -67,6 +67,14 @@ export const en = {
     done: 'Saved to your vault.',
   },
 
+  calendar: {
+    pick: 'Pick a date',
+    previous: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    clear: 'Clear',
+  },
+
   update: {
     appliedOn: 'Applied on {date}',
     edit: 'Edit',

@@ -4,8 +4,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addApplication, findByUrl, updateSaved } from '../../lib/vault';
 import { fakeChromeState } from '../../test-chrome';
+import { dateButton, pickDate } from '../../test-pick-date';
 import { renderWithI18n } from '../../test-utils';
 import { CurrentTab } from './CurrentTab';
+import { formatDate } from './date';
 
 vi.mock('../../lib/vault', async (original) => ({
   ...(await original<object>()),
@@ -60,7 +62,7 @@ describe('a page already in the vault', () => {
     expect(button('Save')).toBeDisabled();
 
     setStatus('applied');
-    expect(screen.getByLabelText('Applied on')).toHaveValue(today());
+    expect(dateButton()).toHaveTextContent(formatDate(today(), 'en'));
     fireEvent.click(button('Save'));
 
     expect(await screen.findByText('Changes saved.')).toBeInTheDocument();
@@ -111,14 +113,14 @@ describe('a page already in the vault', () => {
   it('keeps the date it has, and does not guess one it lacks', async () => {
     await edit(row({ status: 'interview' }));
     setStatus('applied');
-    expect(screen.getByLabelText('Applied on')).toHaveValue('');
+    expect(dateButton()).toHaveTextContent('Pick a date');
   });
 
   it('can have only its date corrected', async () => {
     const saved = row({ status: 'applied', appliedAt: '2026-01-15' });
     await edit(saved);
-    expect(screen.getByLabelText('Applied on')).toHaveValue('2026-01-15');
-    fireEvent.change(screen.getByLabelText('Applied on'), { target: { value: '2026-01-10' } });
+    expect(dateButton()).toHaveTextContent('Jan 15, 2026');
+    pickDate('2026-01-10');
     fireEvent.click(button('Save'));
     await screen.findByText('Changes saved.');
     expect(updateSaved).toHaveBeenCalledWith(saved, { status: 'applied', appliedAt: '2026-01-10', notes: undefined });

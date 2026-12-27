@@ -9,6 +9,8 @@ import { fakeChrome, resetFakeChrome } from './test-chrome';
 
 // jsdom has no matchMedia: a browser in light mode. (Some tests run without a window.)
 if (typeof window !== 'undefined') window.matchMedia = (media) => ({ media, matches: false }) as MediaQueryList;
+// Nor scrollIntoView.
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = () => undefined;
 
 beforeEach(() => {
   resetFakeChrome();

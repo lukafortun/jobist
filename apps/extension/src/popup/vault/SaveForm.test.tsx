@@ -4,7 +4,9 @@ import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { addApplication } from '../../lib/vault';
 import { SaveForm } from './SaveForm';
+import { dateButton, pickDate } from '../../test-pick-date';
 import { renderWithI18n } from '../../test-utils';
+import { formatDate } from './date';
 
 vi.mock('../../lib/vault', () => ({ addApplication: vi.fn(() => Promise.resolve()) }));
 
@@ -81,9 +83,6 @@ describe('SaveForm', () => {
     const setStatus = (value: string) => {
       fireEvent.change(screen.getByLabelText('Status'), { target: { value } });
     };
-    const setDate = (value: string) => {
-      fireEvent.change(screen.getByLabelText('Applied on'), { target: { value } });
-    };
     const save = async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save this posting' }));
       await screen.findByText('Saved to your vault.');
@@ -91,9 +90,9 @@ describe('SaveForm', () => {
 
     it('is today when the posting is saved as applied', async () => {
       open();
-      expect(screen.queryByLabelText('Applied on')).not.toBeInTheDocument();
+      expect(screen.queryByText('Applied on')).not.toBeInTheDocument();
       setStatus('applied');
-      expect(screen.getByLabelText('Applied on')).toHaveValue(today());
+      expect(dateButton()).toHaveTextContent(formatDate(today(), 'en'));
       await save();
       expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'applied', appliedAt: today() });
     });
@@ -101,7 +100,7 @@ describe('SaveForm', () => {
     it('can be changed', async () => {
       open();
       setStatus('applied');
-      setDate('2026-01-15');
+      pickDate('2026-01-15');
       await save();
       expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'applied', appliedAt: '2026-01-15' });
     });
@@ -110,7 +109,7 @@ describe('SaveForm', () => {
       open();
       setStatus('applied');
       setStatus('interview');
-      expect(screen.getByLabelText('Applied on')).toHaveValue('');
+      expect(dateButton()).toHaveTextContent('Pick a date');
       await save();
       expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'interview' });
     });
@@ -118,7 +117,7 @@ describe('SaveForm', () => {
     it('is left out of a posting not applied to', async () => {
       open();
       setStatus('applied');
-      setDate('2026-01-15');
+      pickDate('2026-01-15');
       setStatus('saved');
       await save();
       expect(addApplication).toHaveBeenLastCalledWith({ ...posting, url, status: 'saved' });

@@ -145,7 +145,7 @@ textarea.input {
 
 /* Browsers give each its own height: they sit side by side. */
 select.input,
-.input[type='date'] {
+.date-button {
   height: 38px;
 }
 
@@ -153,6 +153,90 @@ select.input,
   border-color: var(--orange);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 30%, transparent);
+}
+
+.date-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field);
+}
+
+.calendar-header,
+.calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-header {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.calendar-header > span::first-letter {
+  text-transform: uppercase;
+}
+
+.calendar-header > span {
+  display: inline-block;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-weekday {
+  font-size: 12px;
+  text-align: center;
+}
+
+.calendar-day {
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.calendar-day:hover {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.calendar-day[aria-current] {
+  border-color: var(--outline);
+}
+
+.calendar-day[aria-pressed='true'] {
+  background: var(--orange);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.calendar-day:disabled {
+  background: transparent;
+  color: var(--text);
+  cursor: default;
+  opacity: 0.4;
 }
 
 .btn {
@@ -217,13 +301,19 @@ select.input,
   cursor: pointer;
 }
 
-.btn-small:hover {
+.btn-small:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.btn-small:not(:disabled):hover {
   border-color: var(--text);
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 .btn:focus-visible,
 .btn-small:focus-visible,
+.calendar-day:focus-visible,
 .theme-toggle:focus-visible,
 .language:focus-visible {
   outline: 2px solid var(--orange);

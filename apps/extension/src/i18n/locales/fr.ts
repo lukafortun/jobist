@@ -67,6 +67,14 @@ export const fr: PartialMessages<Messages> = {
     done: 'Sauvegardée dans votre coffre.',
   },
 
+  calendar: {
+    pick: 'Choisir une date',
+    previous: 'Mois précédent',
+    next: 'Mois suivant',
+    today: 'Aujourd’hui',
+    clear: 'Effacer',
+  },
+
   update: {
     appliedOn: 'Candidature du {date}',
     edit: 'Modifier',
