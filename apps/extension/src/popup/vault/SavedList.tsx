@@ -1,5 +1,6 @@
 import type { DecryptedRow } from '@jobist/client';
 import { useI18n } from '../../i18n';
+import { Icon } from '../components/Icon';
 import { SavedApplication } from './SavedApplication';
 
 interface Props {
@@ -15,9 +16,7 @@ export function SavedList({ saved, justSaved, onUpdated }: Props) {
   return (
     <div className="saved stack">
       <p role="status" className="saved-label">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+        <Icon name="check" />
         {t(justSaved ? 'save.done' : 'vault.alreadySaved')}
       </p>
       <ul>

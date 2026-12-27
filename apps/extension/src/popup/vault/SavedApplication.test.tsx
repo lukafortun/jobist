@@ -169,7 +169,7 @@ describe('a page already in the vault', () => {
 
   it('can still be saved again, on request only, even with the shortcut that saves', async () => {
     await open([row({ status: 'rejected' })], true);
-    fireEvent.click(button('Save another application for this page'));
+    fireEvent.click(button('Save another application'));
     expect(await screen.findByLabelText('Company')).toHaveValue('Sirius Tech');
     // One thing at a time: the form replaces what is saved.
     expect(screen.queryByText('Already in your vault')).not.toBeInTheDocument();

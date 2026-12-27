@@ -42,7 +42,7 @@ export const en = {
     noPosting: 'Open a job posting to save it.',
     reading: 'Reading the page…',
     alreadySaved: 'Already in your vault',
-    saveAnother: 'Save another application for this page',
+    saveAnother: 'Save another application',
   },
 
   save: {

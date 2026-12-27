@@ -1,6 +1,7 @@
 import { canEdit, type DecryptedRow } from '@jobist/client';
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
+import { Icon } from '../components/Icon';
 import { EditForm } from './EditForm';
 
 interface Props {
@@ -20,9 +21,25 @@ export function SavedApplication({ row, onUpdated }: Props) {
 
   return (
     <article className="stack" aria-label={`${content.company} — ${content.position}`}>
-      <div>
-        <h2>{content.position}</h2>
-        <p>{content.company}</p>
+      <div className="saved-header">
+        <div>
+          <h2>{content.position}</h2>
+          <p>{content.company}</p>
+        </div>
+        {mode !== 'edit' && canEdit(content) && (
+          <button
+            type="button"
+            className="btn-small"
+            // Back from the form: the keyboard goes on from here.
+            autoFocus={mode !== 'read'}
+            onClick={() => {
+              setMode('edit');
+            }}
+          >
+            <Icon name="pencil" />
+            {t('update.edit')}
+          </button>
+        )}
       </div>
       {mode === 'edit' ? (
         <EditForm
@@ -49,21 +66,7 @@ export function SavedApplication({ row, onUpdated }: Props) {
               {t('update.done')}
             </p>
           )}
-          {canEdit(content) ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              // Back from the form: the keyboard goes on from here.
-              autoFocus={mode !== 'read'}
-              onClick={() => {
-                setMode('edit');
-              }}
-            >
-              {t('update.edit')}
-            </button>
-          ) : (
-            <p className="field-hint">{t('update.newerVersion')}</p>
-          )}
+          {!canEdit(content) && <p className="field-hint">{t('update.newerVersion')}</p>}
         </>
       )}
     </article>

@@ -42,7 +42,7 @@ export const fr: PartialMessages<Messages> = {
     noPosting: 'Ouvrez une annonce pour la sauvegarder.',
     reading: 'Lecture de la page…',
     alreadySaved: 'Déjà dans votre coffre',
-    saveAnother: 'Sauvegarder une autre candidature pour cette page',
+    saveAnother: 'Sauvegarder une autre candidature',
   },
 
   save: {

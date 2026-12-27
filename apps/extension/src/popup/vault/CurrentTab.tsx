@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
+import { Icon } from '../components/Icon';
 import { SavedList } from './SavedList';
 import { SaveForm } from './SaveForm';
 import { useCurrentTab } from './useCurrentTab';
@@ -25,11 +26,12 @@ export function CurrentTab({ quickSave }: { quickSave: boolean }) {
         {step === 'start' && (
           <button
             type="button"
-            className="link-button discreet"
+            className="btn-small save-another"
             onClick={() => {
               setStep('again');
             }}
           >
+            <Icon name="plus" />
             {t('vault.saveAnother')}
           </button>
         )}
@@ -58,7 +60,7 @@ export function CurrentTab({ quickSave }: { quickSave: boolean }) {
       {alreadySaved && (
         <button
           type="button"
-          className="link-button discreet"
+          className="btn btn-secondary"
           onClick={() => {
             setStep('start');
           }}
