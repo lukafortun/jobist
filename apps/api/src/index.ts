@@ -8,6 +8,7 @@ import { logger } from "./logger";
 import { loadConfig } from "./config/env";
 import { createDb } from "./db/client";
 import { createSmtpMailer } from "./lib/mailer";
+import { createMetrics, createMetricsServer } from "./lib/metrics";
 
 const config = loadConfig();
 
@@ -24,7 +25,8 @@ mailer?.verify().then(
     logger.error({ err }, "SMTP connection failed: check SMTP_URL (user, password, host, port)");
   },
 );
-const app = buildApp({ db: createDb(config.databaseUrl), config, mailer });
+const metrics = config.metricsPort === null ? null : createMetrics();
+const app = buildApp({ db: createDb(config.databaseUrl), config, mailer, metrics });
 
 const server = app.listen(config.port, config.host, (error) => {
   if (error) {
@@ -33,6 +35,18 @@ const server = app.listen(config.port, config.host, (error) => {
   }
   logger.info(`Server listening on http://${config.host}:${String(config.port)}`);
 });
+
+if (metrics && config.metricsPort !== null) {
+  const metricsPort = config.metricsPort;
+  createMetricsServer(metrics.registry)
+    // Not fatal: the API works without its metrics.
+    .on("error", (err) => {
+      logger.error({ err }, "Could not start the metrics server");
+    })
+    .listen(metricsPort, config.host, () => {
+      logger.info(`Metrics on http://${config.host}:${String(metricsPort)}/metrics`);
+    });
+}
 
 // `docker stop` sends SIGTERM: finish in-flight requests, then exit.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

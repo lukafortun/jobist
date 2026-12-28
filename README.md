@@ -113,6 +113,41 @@ volume: without it, the encrypted data cannot be recovered.
 Whatever the method, serve Jobist over **HTTPS**: session cookies are `Secure`, so logging in only works over HTTPS
 (or on `localhost`).
 
+### Monitoring
+
+Optional, and off by default: Prometheus and Grafana, with node-exporter (the server) and cAdvisor (the containers).
+They take about 400 MB of memory. In `deploy/compose/.env`, with either compose file:
+
+```sh
+COMPOSE_PROFILES=monitoring
+GRAFANA_ADMIN_PASSWORD=   # openssl rand -hex 32
+GRAFANA_DB_PASSWORD=      # another one
+```
+
+Then run the usual `docker compose … up -d`. Grafana only listens on the server's own `127.0.0.1`: from your computer,
+open a tunnel, then log in as `admin` on <http://localhost:3001>.
+
+```sh
+ssh -L 3001:127.0.0.1:3001 user@your-server
+```
+
+| Dashboard | Shows |
+| --- | --- |
+| API | requests, errors and durations per route, and the Node.js process |
+| Server | CPU, memory and disk of the server, and what each container uses |
+| Product | accounts, active accounts and applications, as totals only |
+
+- **What is public**: nothing. The API serves `/metrics` on a separate port (`METRICS_PORT`) that no proxy forwards to,
+  and Prometheus has no published port.
+- **What Grafana can read**: its database user is read-only and limited to
+  [views of totals](deploy/compose/monitoring/postgres/monitoring.sql), without emails or identifiers.
+- **To change a dashboard**: edit it in Grafana, export its JSON, and replace its file in
+  [`monitoring/grafana/dashboards`](deploy/compose/monitoring/grafana/dashboards).
+- **To change a password**: `GRAFANA_DB_PASSWORD` in `.env`, then `up -d`. Grafana's own is only read at its first start:
+  change it in Grafana.
+- **To turn it off**: stop it with `docker compose … down` (without `-v`, which deletes the data), empty the three
+  variables, then `up -d`.
+
 ### Configuration
 
 The API is configured with environment variables. The main ones:
@@ -126,6 +161,7 @@ The API is configured with environment variables. The main ones:
 | `CONTACT_EMAIL` | | Shown in the privacy policy, for requests about personal data |
 | `SMTP_URL`, `MAIL_FROM` | | Turn on email verification of new accounts |
 | `TRUST_PROXY` | | Number of reverse proxies in front of the API, to rate-limit by the real client IP |
+| `METRICS_PORT` | | Port of the Prometheus metrics, off by default. Set by the compose files; never make it public. |
 
 The full list, with rate limits and durations, is in [`deploy/compose/.env.example`](deploy/compose/.env.example) and
 [`apps/api/src/config/env.ts`](apps/api/src/config/env.ts).

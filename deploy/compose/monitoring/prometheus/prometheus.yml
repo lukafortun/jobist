@@ -1,0 +1,22 @@
+# After a change: docker compose restart prometheus
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # The API's metrics port, not its public one (see METRICS_PORT in the compose file).
+  - job_name: api
+    static_configs:
+      - targets: ["api:9464"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
