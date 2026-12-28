@@ -4,6 +4,7 @@ import { useI18n, type TranslationKey } from './i18n';
 import { LanguageSelect } from './LanguageSelect';
 import { api } from './lib/api';
 import { VAULT_PATH } from './lib/routes';
+import { ThemeToggle } from './ThemeToggle';
 import './landing.css';
 import './privacy.css';
 
@@ -46,9 +47,12 @@ export function Privacy() {
           <img src={logoMark} alt="" width={36} height={36} />
           {t('common.appName')}
         </a>
-        <a href={VAULT_PATH} className="btn btn-secondary">
-          {t('landing.logIn')}
-        </a>
+        <div className="header-end">
+          <ThemeToggle />
+          <a href={VAULT_PATH} className="btn btn-secondary">
+            {t('landing.logIn')}
+          </a>
+        </div>
       </header>
 
       <main className="privacy">

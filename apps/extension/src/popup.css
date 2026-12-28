@@ -14,14 +14,14 @@
   --ink: #2f2520;
   --danger: #8a3d14;
 
-  --page: light-dark(var(--cream), #1e1713);
-  --fill: light-dark(var(--beige-tint), #382c26);
-  --field: light-dark(#fff, #1e1713);
-  --text: light-dark(var(--brown), #dcd2c5);
+  --page: light-dark(var(--cream), #211915);
+  --fill: light-dark(var(--beige-tint), #3b2e26);
+  --field: light-dark(#fff, #211915);
+  --text: light-dark(var(--brown), #e6ddd1);
   --text-strong: light-dark(var(--ink), var(--cream));
   --hint: light-dark(#8f4a1f, #eba67f);
-  --danger-text: light-dark(var(--danger), #f0937c);
-  --border: light-dark(var(--beige), #6b5a50);
+  --danger-text: light-dark(var(--danger), #f5a18b);
+  --border: light-dark(var(--beige), #806b5e);
   /* Of buttons: stands out on the page and on a card. */
   --outline: color-mix(in srgb, var(--text) 45%, transparent);
 }

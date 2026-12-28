@@ -7,6 +7,8 @@ export const fr: PartialMessages<Messages> = {
     appName: 'Jobist',
     loading: 'Chargement…',
     language: 'Langue',
+    toDark: 'Passer en mode sombre',
+    toLight: 'Passer en mode clair',
   },
 
   errors: {

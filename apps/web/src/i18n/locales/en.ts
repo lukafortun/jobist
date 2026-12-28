@@ -10,6 +10,8 @@ export const en = {
     appName: 'Jobist',
     loading: 'Loading…',
     language: 'Language',
+    toDark: 'Switch to dark mode',
+    toLight: 'Switch to light mode',
   },
 
   errors: {

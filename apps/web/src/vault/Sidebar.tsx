@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react';
 import logoMark from '../assets/logo-mark.svg';
 import { useI18n } from '../i18n';
 import { LanguageSelect } from '../LanguageSelect';
+import { ThemeToggle } from '../ThemeToggle';
 import { SectionIcon } from './SectionIcon';
 import { SECTIONS, sectionPath, type Section } from './sections';
 
@@ -12,7 +13,7 @@ const isPlainClick = (event: MouseEvent) =>
 
 /**
  * Sidebar of the vault: logo, the sections (real links, one address each), the vault status with lock and log out,
- * and the language.
+ * the language and the theme.
  *
  * On a small screen (vault.css), the sections become a bar at the bottom, in reach of the thumb, with an icon and a
  * short name each. Only the logo and "lock" stay on top: the rest is in the settings.
@@ -76,6 +77,7 @@ export function Sidebar({
       </section>
       <div className="vault-language">
         <LanguageSelect align="start" />
+        <ThemeToggle />
       </div>
     </aside>
   );

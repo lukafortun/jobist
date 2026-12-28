@@ -6,6 +6,7 @@ import lightFr from './assets/vault-light-fr.webp';
 import { useI18n, type Locale } from './i18n';
 import { LanguageSelect } from './LanguageSelect';
 import { PRIVACY_PATH, REGISTER_PATH, VAULT_PATH } from './lib/routes';
+import { ThemeToggle } from './ThemeToggle';
 import './landing.css';
 
 const REPO_URL = 'https://github.com/lukafortun/jobist';
@@ -52,9 +53,12 @@ export function Landing() {
           <a href="#auto-hebergement">{t('landing.nav.selfHosting')}</a>
           <a href="#extension">{t('landing.nav.extension')}</a>
         </nav>
-        <a href={VAULT_PATH} className="btn btn-secondary">
-          {t('landing.logIn')}
-        </a>
+        <div className="header-end">
+          <ThemeToggle />
+          <a href={VAULT_PATH} className="btn btn-secondary">
+            {t('landing.logIn')}
+          </a>
+        </div>
       </header>
 
       <main>

@@ -124,15 +124,20 @@
 }
 
 .vault-language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: auto;
 }
 
 /* The picker's colors are made for a light background. */
+.vault-sidebar .theme-toggle,
 .vault-sidebar .language-select-trigger {
   border-color: color-mix(in srgb, var(--beige) 40%, transparent);
   color: var(--beige);
 }
 
+.vault-sidebar .theme-toggle:hover,
 .vault-sidebar .language-select-trigger:hover,
 .vault-sidebar .language-select-trigger[aria-expanded='true'] {
   border-color: var(--beige);
@@ -444,7 +449,8 @@
 }
 
 .vault-pill[data-status='applied'] {
-  background: color-mix(in srgb, var(--orange) 22%, var(--page));
+  background: var(--applied);
+  color: var(--on-applied);
 }
 
 .vault-pill[data-status='interview'] {

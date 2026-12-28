@@ -42,6 +42,18 @@
   }
 }
 
+/* The smallest phones: the logo, the theme and the login button on one line. */
+@media (max-width: 380px) {
+  .lp-nav {
+    gap: 12px;
+  }
+
+  .lp-nav .btn {
+    padding-inline: 0.9em;
+    font-size: 0.875rem;
+  }
+}
+
 /* Hero */
 
 .lp-hero {

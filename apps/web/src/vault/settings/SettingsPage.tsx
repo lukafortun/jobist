@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n';
 import { LanguageSelect } from '../../LanguageSelect';
 import type { ApplicationRow } from '../../lib/applications';
 import { AUTO_LOCK_DELAYS, getAutoLock, setAutoLock, type AutoLockDelay } from '../../lib/auto-lock';
-import { getTheme, setTheme, THEMES } from '../../lib/theme';
+import { setTheme, THEMES, useTheme } from '../../lib/theme';
 import { Listbox } from '../../Listbox';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { toCsv } from './csv';
@@ -126,15 +126,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function ThemeSelect() {
   const { t } = useI18n();
-  const [theme, setChosen] = useState(getTheme);
+  const theme = useTheme();
   return (
     <Listbox
       value={theme}
       options={THEMES}
-      onChange={(next) => {
-        setTheme(next);
-        setChosen(next);
-      }}
+      onChange={setTheme}
       label={t('settings.theme.label')}
       renderValue={(value) => t(`settings.theme.${value}`)}
       renderOption={(value) => t(`settings.theme.${value}`)}

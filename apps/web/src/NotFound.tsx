@@ -1,5 +1,6 @@
 import logoMark from './assets/logo-mark.svg';
 import { useI18n } from './i18n';
+import { ThemeToggle } from './ThemeToggle';
 import './landing.css';
 
 /** Any address that is no page of the site. nginx sends it with a 404 status. */
@@ -12,6 +13,7 @@ export function NotFound() {
           <img src={logoMark} alt="" width={36} height={36} />
           {t('common.appName')}
         </a>
+        <ThemeToggle />
       </header>
       <main>
         <h1>{t('notFound.title')}</h1>
