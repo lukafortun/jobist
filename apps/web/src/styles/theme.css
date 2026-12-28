@@ -19,28 +19,32 @@
   --danger: #8a3d14;
 
   /* Backgrounds: the page, cards on it, what floats above it (dialogs, menus), and tinted areas. */
-  --page: light-dark(var(--cream), #1e1713);
-  --surface: light-dark(color-mix(in srgb, #fff 45%, var(--cream)), #29201b);
-  --raised: light-dark(var(--cream), #29201b);
-  --fill: light-dark(var(--beige-tint), #382c26);
+  --page: light-dark(var(--cream), #211915);
+  --surface: light-dark(color-mix(in srgb, #fff 45%, var(--cream)), #33271f);
+  --raised: light-dark(var(--cream), #3b2e26);
+  --fill: light-dark(var(--beige-tint), #4a3a31);
 
-  --text: light-dark(var(--brown), #dcd2c5);
+  --text: light-dark(var(--brown), #e6ddd1);
   --text-strong: light-dark(var(--ink), var(--cream));
-  --danger-text: light-dark(var(--danger), #f0937c);
+  --danger-text: light-dark(var(--danger), #f5a18b);
 
-  --border: light-dark(var(--beige), #6b5a50);
-  --line: light-dark(var(--beige-tint), #3d312a);
+  --border: light-dark(var(--beige), #806b5e);
+  --line: light-dark(var(--beige-tint), #4a3a31);
 
   /* Selected or strong elements, in the opposite tone of the page. */
-  --inverse: light-dark(var(--brown), var(--beige));
+  --inverse: light-dark(var(--brown), var(--beige-tint));
   --on-inverse: light-dark(var(--cream), var(--ink));
 
-  /* Panels that are dark in both modes: sidebar, landing banner, recovery key. */
-  --panel: light-dark(var(--brown), var(--ink));
-  --panel-inset: light-dark(var(--ink), #17110e);
+  /* Tint of what was sent: brighter in the dark, where a light tint of orange turns into a dull brown. */
+  --applied: light-dark(color-mix(in srgb, var(--orange) 22%, var(--cream)), #7d4526);
+  --on-applied: light-dark(var(--brown), #ffe3d0);
+
+  /* Panels that are dark in both modes, and stand out from the page: sidebar, landing banner, recovery key. */
+  --panel: light-dark(var(--brown), #46372f);
+  --panel-inset: light-dark(var(--ink), #211915);
 
   /* Neutral bars of the charts. */
-  --bar: light-dark(var(--beige), #857266);
+  --bar: light-dark(var(--beige), #947f71);
   --shadow: light-dark(var(--ink), #000);
 
   background: var(--page);

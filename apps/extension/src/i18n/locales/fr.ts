@@ -87,11 +87,11 @@ export const fr: PartialMessages<Messages> = {
 
   statuses: {
     saved: 'Sauvegardée',
-    applied: 'Postulé',
+    applied: 'Postulée',
     interview: 'Entretien',
     offer: 'Offre',
     accepted: 'Acceptée',
-    rejected: 'Refusé',
+    rejected: 'Refusée',
     withdrawn: 'Retirée',
   },
 

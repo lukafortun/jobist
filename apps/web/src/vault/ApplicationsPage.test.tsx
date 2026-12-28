@@ -116,7 +116,7 @@ describe('ApplicationsPage', () => {
     renderPage('tracked', 'fr');
     expect(screen.getByRole('heading', { name: 'Mes candidatures' })).toBeInTheDocument();
     expect(screen.getByText('4 candidatures suivies')).toBeInTheDocument();
-    expect(within(screen.getByRole('table')).getAllByText('Postulé')).toHaveLength(2);
+    expect(within(screen.getByRole('table')).getAllByText('Postulée')).toHaveLength(2);
     expect(screen.getByText('03/12/2026')).toBeInTheDocument();
   });
 

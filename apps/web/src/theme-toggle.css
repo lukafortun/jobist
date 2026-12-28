@@ -1,0 +1,27 @@
+/* Light and dark switch (ThemeToggle.tsx): a small bordered box, like the language picker's (language-select.css). */
+
+.theme-toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--text);
+}
+
+/* End of a page's header: this switch, then the language or the login button. */
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

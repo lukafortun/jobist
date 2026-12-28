@@ -24,7 +24,7 @@
 }
 
 .stats-periods button[aria-pressed='true'] {
-  background: light-dark(var(--cream), var(--brown));
+  background: light-dark(var(--cream), #6e594c);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow) 15%, transparent);
 }
 
@@ -389,7 +389,7 @@
 }
 
 .stats-statuses [data-status='applied'] {
-  background: light-dark(color-mix(in srgb, var(--orange) 40%, var(--cream)), #9a5c3a);
+  background: light-dark(color-mix(in srgb, var(--orange) 40%, var(--cream)), #a8623a);
 }
 
 .stats-statuses [data-status='interview'] {

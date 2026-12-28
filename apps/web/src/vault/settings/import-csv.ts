@@ -77,13 +77,19 @@ const findColumns = (header: string[]) => {
   return null;
 };
 
+/** Labels of the first versions that have changed since: their exports must still be read. */
+const OLD_STATUSES = new Map<string, ApplicationStatus>([
+  ['postulé', 'applied'],
+  ['refusé', 'rejected'],
+]);
+
 const statusOf = (label: string): ApplicationStatus | undefined =>
   APPLICATION_STATUSES.find((status) =>
     LOCALES.some((locale) => {
       const messages: PartialMessages<Messages> = MESSAGES[locale];
       return normalize(messages.applications?.status?.[status] ?? '') === normalize(label);
     }),
-  );
+  ) ?? OLD_STATUSES.get(normalize(label));
 
 /** Export dates are YYYY-MM-DD. A spreadsheet in French saves them back as DD/MM/YYYY. */
 const dateOf = (value: string, locale: string) => {

@@ -118,7 +118,7 @@ describe('SettingsPage', () => {
     expect(screen.getByText(/1 candidature n’a pas pu être déchiffrée/)).toBeInTheDocument();
     click('Télécharger (1)');
     expect(start).toHaveBeenCalledOnce();
-    expect(await file?.text()).toContain('"Acme";"Dev";"Postulé";"";"Lyon"');
+    expect(await file?.text()).toContain('"Acme";"Dev";"Postulée";"";"Lyon"');
   });
 
   it('still works when the applications could not be loaded', () => {

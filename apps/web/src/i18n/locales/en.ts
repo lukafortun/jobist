@@ -10,6 +10,8 @@ export const en = {
     appName: 'Jobist',
     loading: 'Loading…',
     language: 'Language',
+    toDark: 'Switch to dark mode',
+    toLight: 'Switch to light mode',
   },
 
   errors: {
@@ -30,6 +32,12 @@ export const en = {
     unexpected: 'Unexpected error.',
   },
 
+  notFound: {
+    title: 'Page not found',
+    text: 'This address does not lead to any page of Jobist.',
+    home: 'Back to the home page',
+  },
+
   landing: {
     nav: {
       label: 'Main',
@@ -37,12 +45,14 @@ export const en = {
       selfHosting: 'Self-hosting',
       extension: 'Extension',
     },
-    openVault: 'Open vault',
+    logIn: 'Log in',
+    createAccount: 'Create an account',
     getExtension: 'Get the extension',
     hero: {
       title: 'Track your job search, without the headache.',
       lead: 'Add a job posting in one click from HelloWork, LinkedIn or Welcome to the Jungle, then follow each application from sending to reply.',
     },
+    screenshot: 'The list of applications in Jobist, with their status, position and location',
     features: {
       title: 'Everything you need, nothing you don’t',
       list: {
@@ -62,6 +72,7 @@ export const en = {
       title: 'Your own instance, for more control',
       text: 'A Docker image, a few environment variables, and your tracker runs on your server, your cluster or a small VPS.',
       commands: 'Installation commands',
+      fillEnv: 'fill in POSTGRES_PASSWORD and PRELOGIN_SECRET in .env',
     },
     footer: {
       tagline: 'Jobist · Open source',
