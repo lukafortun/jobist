@@ -1,7 +1,11 @@
 import logoMark from './assets/logo-mark.svg';
-import { useI18n } from './i18n';
+import darkEn from './assets/vault-dark-en.webp';
+import darkFr from './assets/vault-dark-fr.webp';
+import lightEn from './assets/vault-light-en.webp';
+import lightFr from './assets/vault-light-fr.webp';
+import { useI18n, type Locale } from './i18n';
 import { LanguageSelect } from './LanguageSelect';
-import { PRIVACY_PATH, VAULT_PATH } from './lib/routes';
+import { PRIVACY_PATH, REGISTER_PATH, VAULT_PATH } from './lib/routes';
 import './landing.css';
 
 const REPO_URL = 'https://github.com/lukafortun/jobist';
@@ -22,14 +26,20 @@ const FEATURES = [
   { key: 'secure', id: undefined },
 ] as const;
 
+/** The vault, in each theme: landing.css shows the one of the page. */
+const SCREENSHOTS: Record<Locale, { light: string; dark: string }> = {
+  en: { light: lightEn, dark: darkEn },
+  fr: { light: lightFr, dark: darkFr },
+};
+
 const INSTALL = [
   `git clone ${REPO_URL}`,
   'cd jobist/deploy/compose && cp .env.example .env',
-  'docker compose up -d',
 ];
+const START = 'docker compose up -d';
 
 export function Landing() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <div className="theme landing">
       <header className="lp-nav">
@@ -42,8 +52,8 @@ export function Landing() {
           <a href="#auto-hebergement">{t('landing.nav.selfHosting')}</a>
           <a href="#extension">{t('landing.nav.extension')}</a>
         </nav>
-        <a href={VAULT_PATH} className="btn">
-          {t('landing.openVault')}
+        <a href={VAULT_PATH} className="btn btn-secondary">
+          {t('landing.logIn')}
         </a>
       </header>
 
@@ -52,13 +62,25 @@ export function Landing() {
           <h1>{t('landing.hero.title')}</h1>
           <p className="lp-lead">{t('landing.hero.lead')}</p>
           <div className="lp-cta">
-            <a href={VAULT_PATH} className="btn">
-              {t('landing.openVault')}
+            <a href={REGISTER_PATH} className="btn">
+              {t('landing.createAccount')}
             </a>
             <a href={visitorStore().url} className="btn btn-secondary">
               {t('landing.getExtension')}
             </a>
           </div>
+          {/* Lazy, so that browsers do not download the one that is hidden. */}
+          {(['light', 'dark'] as const).map((theme) => (
+            <img
+              key={theme}
+              className={`lp-screenshot lp-screenshot-${theme}`}
+              src={SCREENSHOTS[locale][theme]}
+              alt={t('landing.screenshot')}
+              width={1280}
+              height={720}
+              loading="lazy"
+            />
+          ))}
         </section>
 
         <section id="fonctionnalites" className="lp-features">
@@ -95,6 +117,8 @@ export function Landing() {
               {INSTALL.map((command) => (
                 <code key={command}>$ {command}</code>
               ))}
+              <code className="lp-comment"># {t('landing.selfHosting.fillEnv')}</code>
+              <code>$ {START}</code>
             </pre>
           </div>
         </section>

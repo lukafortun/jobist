@@ -38,6 +38,13 @@ describe('parseImport', () => {
     ]);
   });
 
+  it('reads the French statuses as they were first written, and as they are now', () => {
+    const statuses = (labels: string[]) =>
+      parseImport(['Entreprise;Poste;Statut', ...labels.map((label) => `Acme;Dev;${label}`)].join('\n')).contents.map(({ status }) => status);
+    expect(statuses(['Postulé', 'Postulée'])).toEqual(['applied', 'applied']);
+    expect(statuses(['Refusé', 'Refusée'])).toEqual(['rejected', 'rejected']);
+  });
+
   it('reads a file saved again by Excel in French', () => {
     const text = 'Entreprise;Poste;Statut;Date de candidature\r\nCafé;Dev;Postulé;03/12/2026\r\n;;;\r\n';
     const windows1252 = Uint8Array.from(text, (c) => c.charCodeAt(0));

@@ -37,6 +37,24 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
+  it('opens on the sign-up form from the landing page, and leaves its address with it', async () => {
+    window.history.replaceState(null, '', '/register');
+    serverSession(null);
+    renderWithI18n(<App />);
+    expect(await screen.findByRole('heading', { name: 'Sign up' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/app');
+  });
+
+  it('does not offer to sign up to someone logged in', async () => {
+    window.history.replaceState(null, '', '/register');
+    serverSession(me);
+    renderWithI18n(<App />);
+    expect(await screen.findByRole('heading', { name: 'Unlock' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/app');
+  });
+
   it('is translated', async () => {
     serverSession(null);
     renderWithI18n(<App />, 'fr');

@@ -46,8 +46,8 @@ export function Privacy() {
           <img src={logoMark} alt="" width={36} height={36} />
           {t('common.appName')}
         </a>
-        <a href={VAULT_PATH} className="btn">
-          {t('landing.openVault')}
+        <a href={VAULT_PATH} className="btn btn-secondary">
+          {t('landing.logIn')}
         </a>
       </header>
 

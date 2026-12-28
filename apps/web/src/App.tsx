@@ -9,7 +9,7 @@ import { UnlockForm } from './auth/UnlockForm';
 import { richText, useI18n } from './i18n';
 import { fetchMe, logout, verifyEmail, type Me, type Session } from './lib/auth';
 import { describeError } from './lib/errors';
-import { RECOVER_PATH, VAULT_PATH } from './lib/routes';
+import { RECOVER_PATH, REGISTER_PATH, VAULT_PATH } from './lib/routes';
 import { clearSession, isIdle, onLock, recordActivity, restoreSession, saveSession } from './lib/vault';
 import { Vault } from './vault/Vault';
 
@@ -63,8 +63,10 @@ const resolveView = async (): Promise<View> => {
   try {
     me = await fetchMe();
   } catch {
-    return { name: 'login' };
+    return { name: window.location.pathname === REGISTER_PATH ? 'register' : 'login' };
   }
+  // Already has an account: the sign-up form must not come back at the next logout.
+  if (window.location.pathname === REGISTER_PATH) window.history.replaceState(null, '', VAULT_PATH);
   const session = await restoreSession();
   if (session?.userId === me.userId && session.dekVersion === me.dekVersion) return { name: 'home', session };
   return { name: 'unlock', me };
@@ -137,7 +139,7 @@ function AuthScreen({
 }) {
   const { t } = useI18n();
   const backToLogin = () => {
-    // Leaves the address of the recovery link, if that is where we are.
+    // Leaves the address of the recovery link or of the sign-up form, if that is where we are.
     window.history.replaceState(null, '', VAULT_PATH);
     setView({ name: 'login' });
   };
@@ -201,9 +203,7 @@ function AuthScreen({
                 : { name: 'check-email', email, recoveryKey: result.recoveryKey },
             );
           }}
-          onSwitch={() => {
-            setView({ name: 'login' });
-          }}
+          onSwitch={backToLogin}
         />
       );
     case 'recovery-key':
@@ -223,9 +223,7 @@ function AuthScreen({
         <RecoveryKey
           title={t('auth.checkEmail.title')}
           recoveryKey={view.recoveryKey}
-          onContinue={() => {
-            setView({ name: 'login' });
-          }}
+          onContinue={backToLogin}
         >
           <p className="auth-text">{richText(t('auth.checkEmail.text'), { email: <strong>{view.email}</strong> })}</p>
           <p className="auth-text">{t('auth.recoveryKey.meanwhile')}</p>

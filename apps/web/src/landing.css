@@ -74,6 +74,35 @@
   gap: 16px;
 }
 
+/* The vault, in the theme of the page. */
+.lp-screenshot {
+  width: 100%;
+  height: auto;
+  margin-top: clamp(8px, 1.67vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: clamp(10px, 1.4vw, 20px);
+  box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--shadow) 45%, transparent);
+}
+
+.lp-screenshot-dark,
+:root[data-theme='dark'] .lp-screenshot-light {
+  display: none;
+}
+
+:root[data-theme='dark'] .lp-screenshot-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lp-screenshot-light {
+    display: none;
+  }
+
+  :root:not([data-theme='light']) .lp-screenshot-dark {
+    display: block;
+  }
+}
+
 /* Features */
 
 .lp-features {
@@ -230,8 +259,36 @@
   }
 }
 
+.lp-terminal .lp-comment {
+  opacity: 0.75;
+}
+
 .lp-terminal code:last-child {
   color: var(--orange);
+}
+
+/* Page not found: the header, then a message in the middle of what is left. */
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+}
+
+.not-found main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px var(--gutter) 96px;
+  text-align: center;
+}
+
+.not-found h1 {
+  font-size: clamp(1.75rem, 1.2rem + 1.7vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 /* Footer */

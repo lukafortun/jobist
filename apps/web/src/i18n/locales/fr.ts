@@ -27,6 +27,12 @@ export const fr: PartialMessages<Messages> = {
     unexpected: 'Erreur inattendue.',
   },
 
+  notFound: {
+    title: 'Page introuvable',
+    text: 'Cette adresse ne mène à aucune page de Jobist.',
+    home: 'Retour à l’accueil',
+  },
+
   landing: {
     nav: {
       label: 'Principale',
@@ -34,12 +40,14 @@ export const fr: PartialMessages<Messages> = {
       selfHosting: 'Auto-hébergement',
       extension: 'Extension',
     },
-    openVault: 'Ouvrir le coffre',
+    logIn: 'Se connecter',
+    createAccount: 'Créer un compte',
     getExtension: 'Obtenir l’extension',
     hero: {
       title: 'Suivez votre recherche d’emploi, sans prise de tête.',
       lead: 'Ajoutez une annonce en un clic depuis HelloWork, LinkedIn ou Welcome to the Jungle, puis suivez chaque candidature de l’envoi à la réponse.',
     },
+    screenshot: 'La liste des candidatures dans Jobist, avec leur statut, leur poste et leur lieu',
     features: {
       title: 'Tout ce qu’il faut, rien de superflu',
       list: {
@@ -59,6 +67,7 @@ export const fr: PartialMessages<Messages> = {
       title: 'Votre instance pour plus de souveraineté',
       text: 'Une image Docker, quelques variables d’environnement, et votre suivi tourne sur votre serveur, votre cluster ou un petit VPS.',
       commands: 'Commandes d’installation',
+      fillEnv: 'renseignez POSTGRES_PASSWORD et PRELOGIN_SECRET dans .env',
     },
     footer: {
       tagline: 'Jobist · Open source',
@@ -347,11 +356,11 @@ export const fr: PartialMessages<Messages> = {
     },
     status: {
       saved: 'Sauvegardée',
-      applied: 'Postulé',
+      applied: 'Postulée',
       interview: 'Entretien',
       offer: 'Offre',
       accepted: 'Acceptée',
-      rejected: 'Refusé',
+      rejected: 'Refusée',
       withdrawn: 'Retirée',
     },
   },
