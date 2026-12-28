@@ -2,7 +2,7 @@
 # Build context: the repository root (see deploy/compose/compose.yaml).
 
 FROM node:24-alpine AS build
-RUN npm install -g pnpm@12.6.0
+RUN npm install -g pnpm@12.31.0
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/

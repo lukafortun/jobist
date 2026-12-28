@@ -2,7 +2,7 @@
 # Build context: the repository root (see deploy/compose/compose.yaml).
 
 FROM node:24-alpine AS base
-RUN npm install -g pnpm@12.6.0
+RUN npm install -g pnpm@12.31.0
 WORKDIR /repo
 # Every workspace manifest is needed for `pnpm install --frozen-lockfile`.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
