@@ -1,0 +1,24 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s # scrape_interval of prometheus.yml
+
+  # Read-only, and limited to the views of the "monitoring" schema: see postgres/monitoring.sql.
+  - name: Jobist database
+    uid: jobist-db
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: grafana_reader
+    jsonData:
+      database: jobist
+      sslmode: disable # inside the stack's network
+      postgresVersion: 1700
+      maxOpenConns: 5
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD

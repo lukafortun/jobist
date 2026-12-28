@@ -62,6 +62,8 @@ services:
       API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-300}
       MAILS_PER_ADDRESS_PER_HOUR: ${MAILS_PER_ADDRESS_PER_HOUR:-3}
       MAILS_PER_HOUR: ${MAILS_PER_HOUR:-100}
+      # Prometheus metrics, only when monitoring is configured. Not published, and out of nginx's reach.
+      METRICS_PORT: ${GRAFANA_ADMIN_PASSWORD:+9464}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:
@@ -107,5 +109,49 @@ services:
       - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     restart: unless-stopped
 
+  # Monitoring, off by default: set COMPOSE_PROFILES=monitoring, GRAFANA_ADMIN_PASSWORD and GRAFANA_DB_PASSWORD in
+  # .env. Grafana is on http://localhost:3001. The services are described in monitoring/services.yaml.
+  monitoring-db:
+    extends:
+      file: monitoring/services.yaml
+      service: monitoring-db
+    profiles: ["monitoring"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  prometheus:
+    extends:
+      file: monitoring/services.yaml
+      service: prometheus
+    profiles: ["monitoring"]
+    volumes:
+      - prometheus_data:/prometheus
+
+  grafana:
+    extends:
+      file: monitoring/services.yaml
+      service: grafana
+    profiles: ["monitoring"]
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      monitoring-db:
+        condition: service_completed_successfully
+
+  node-exporter:
+    extends:
+      file: monitoring/services.yaml
+      service: node-exporter
+    profiles: ["monitoring"]
+
+  cadvisor:
+    extends:
+      file: monitoring/services.yaml
+      service: cadvisor
+    profiles: ["monitoring"]
+
 volumes:
   pgdata:
+  prometheus_data:
+  grafana_data:

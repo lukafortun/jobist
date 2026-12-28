@@ -9,6 +9,7 @@ export const testConfig: Config = {
   databaseUrl: "pglite://memory",
   host: "localhost",
   port: 0,
+  metricsPort: null,
   registrationOpen: true,
   preloginSecret: "test-secret-test-secret-test-secret",
   sessionTtlSeconds: 3600,

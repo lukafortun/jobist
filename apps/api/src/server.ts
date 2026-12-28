@@ -11,6 +11,7 @@ import type { Config } from "./config/env";
 import type { Db } from "./db/client";
 import { HttpError } from "./lib/http-error";
 import type { Mailer } from "./lib/mailer";
+import { mountedOn, type Metrics } from "./lib/metrics";
 import { limitMailer, perIpLimit } from "./lib/rate-limit";
 import { logger } from "./logger";
 import { applicationsRoutes } from "./modules/applications/applications.routes";
@@ -29,6 +30,8 @@ export interface AppDeps {
   logRequests?: boolean;
   /** Sends emails. Required when `config.mail` is set. */
   mailer?: Mailer | null;
+  /** Measures the requests. Left out: no metrics. */
+  metrics?: Metrics | null;
 }
 
 /**
@@ -71,12 +74,13 @@ const isClientError = (err: unknown): err is { status: number; type?: string } =
  * Routes: `GET /health`, `GET /config` (version, whether new accounts verify their email, and the contact address), and the `/auth` and `/applications` modules. Routes that need a logged-in user use
  * `requireAuth` (`modules/auth/auth.middleware.ts`).
  */
-export function buildApp({ db, config, logRequests = true, mailer = null }: AppDeps) {
+export function buildApp({ db, config, logRequests = true, mailer = null, metrics = null }: AppDeps) {
   if (config.mail && !mailer) throw new Error("config.mail is set: a mailer is required");
   const app = express();
   app.disable("x-powered-by");
   // Client IP behind reverse proxies (for rate limits): trust exactly `trustProxy` hops of X-Forwarded-For.
   app.set("trust proxy", config.trustProxy);
+  if (metrics) app.use(metrics.measure);
   // Before parsing bodies: refused requests cost as little as possible.
   app.use(perIpLimit(config.rateLimit.apiPerMinute));
   if (logRequests) app.use(pinoHttp({ logger }));
@@ -96,13 +100,18 @@ export function buildApp({ db, config, logRequests = true, mailer = null }: AppD
   const authService = new AuthService(db, config, limitedMailer);
   app.use(
     "/auth",
+    mountedOn("/auth"),
     authRoutes({
       service: authService,
       secureCookies: config.secureCookies,
       limit: perIpLimit(config.rateLimit.authPerMinute),
     }),
   );
-  app.use("/applications", applicationsRoutes({ service: new ApplicationsService(db), requireAuth: requireAuth(authService) }));
+  app.use(
+    "/applications",
+    mountedOn("/applications"),
+    applicationsRoutes({ service: new ApplicationsService(db), requireAuth: requireAuth(authService) }),
+  );
 
   app.use((_req, _res, next) => {
     next(new HttpError(404, "not_found"));

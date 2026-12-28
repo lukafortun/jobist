@@ -37,6 +37,11 @@ export interface Config {
   host: string;
   /** HTTP port (`PORT`, default 3000). */
   port: number;
+  /**
+   * Port of the Prometheus metrics, `GET /metrics` (`METRICS_PORT`). `null` when unset or 0: no metrics. Never make it
+   * public: it is a separate port so that the proxies in front of the API do not serve it.
+   */
+  metricsPort: number | null;
   /** If `false`, only the very first account (the future admin) can register (`REGISTRATION_OPEN`). */
   registrationOpen: boolean;
   /** HMAC key that derives the fake salt returned by `/auth/prelogin` for unknown emails (`PRELOGIN_SECRET`). */
@@ -115,6 +120,7 @@ export const loadConfig = (): Config => {
     databaseUrl: required("DATABASE_URL"),
     host: process.env.HOST ?? "localhost",
     port: Number(process.env.PORT ?? 3000),
+    metricsPort: integer("METRICS_PORT", 0) || null,
     registrationOpen: process.env.REGISTRATION_OPEN !== "false",
     preloginSecret,
     sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS ?? 60 * 60 * 24 * 30),

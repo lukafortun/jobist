@@ -1,0 +1,11 @@
+apiVersion: 1
+
+# The JSON files are the reference: to change a dashboard, edit it in Grafana, export it, and replace its file.
+providers:
+  - name: Jobist
+    folder: Jobist
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

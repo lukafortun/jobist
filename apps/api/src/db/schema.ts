@@ -1,6 +1,9 @@
 /**
  * Drizzle schema of the PostgreSQL database. Source of truth for migrations (`drizzle-kit generate`).
  *
+ * The monitoring views (`deploy/compose/monitoring/postgres/monitoring.sql`) read some of these columns. A migration that
+ * drops or changes one must start with `DROP SCHEMA IF EXISTS monitoring CASCADE`, or it fails on servers that use them.
+ *
  * The server stores only access material (hashes, token hashes) and blobs encrypted on the client.
  *
  * @module
