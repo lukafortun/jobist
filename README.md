@@ -5,13 +5,24 @@
 <h1 align="center">Jobist</h1>
 
 <p align="center">
-  A job application tracker with end-to-end encryption</br>
+  A job application tracker with end-to-end encryption<br />
   <i>your applications are encrypted in your browser, and the server only ever stores data it cannot read.</i>
 </p>
 
 <p align="center">
   <a href="https://github.com/lukafortun/jobist/actions/workflows/ci.yml"><img src="https://github.com/lukafortun/jobist/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/status-alpha-dc7d45" alt="Status: alpha" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-54453e" alt="License: AGPL-3.0" /></a>
+</p>
+
+<p align="center">
+  <a href="https://jobist.org"><b>jobist.org</b></a> ·
+  <a href="https://chromewebstore.google.com/detail/jobist/bjehaphkkncoighgfaboganljdpedkig">Chrome extension</a> ·
+  <a href="https://addons.mozilla.org/firefox/addon/jobist/">Firefox extension</a>
+</p>
+
+<p align="center">
+  <img src="apps/extension/store/screenshots/4-vault.png" alt="The list of applications, with their status, position and location" width="800" />
 </p>
 
 ---
@@ -25,9 +36,10 @@
   notes, from the first bookmark to the signed offer.
 - **Fast to use**: search, filter by status, sort by any column, change a status right from the table.
 - **End-to-end encrypted**: nothing readable ever leaves your browser (see [Security](#security)).
-- **Self-hostable**: Docker Compose, Helm, or a plain systemd service.
-
-A browser extension to save postings from job boards in one click (Chrome and Firefox) is on the way.
+- **Browser extension**: save a posting from any job site in one click, and see when it is already in your vault. For
+  [Chrome](https://chromewebstore.google.com/detail/jobist/bjehaphkkncoighgfaboganljdpedkig) and
+  [Firefox](https://addons.mozilla.org/firefox/addon/jobist/).
+- **Self-hostable**: with Docker Compose or Helm. Or use [jobist.org](https://jobist.org).
 
 ## Security
 
@@ -72,7 +84,6 @@ Then open <http://localhost:8080>. The first account you create becomes the admi
 | --- | --- | --- |
 | Docker Compose | [`deploy/compose`](deploy/compose) | a single server, or trying it out |
 | Helm chart | [`deploy/helm/jobist`](deploy/helm/jobist) | Kubernetes |
-
 
 Released images are published on GitHub Container Registry for amd64 and arm64:
 `ghcr.io/lukafortun/jobist-api`, `jobist-web` and `jobist-migrate` (database migrations).
@@ -170,7 +181,7 @@ with a server release, without a new version of the extension.
 apps/
   api/         Express API: Drizzle ORM on PostgreSQL, TypeBox validation
   web/         React front: landing page and the vault, plus its nginx configuration
-  extension/   Browser extension (early stage)
+  extension/   Browser extension, for Chrome and Firefox
 packages/
   client/      Client logic shared by the web app and the extension: API client, login, encrypted applications
   crypto/      Client-side cryptography: key derivation, key wrapping, encryption
@@ -180,3 +191,8 @@ packages/
 deploy/        Docker Compose, Helm chart
 e2e/           End-to-end tests (Playwright)
 ```
+
+## License
+
+[GNU Affero General Public License v3.0 only](LICENSE). You may use, change and share Jobist; if you offer a changed
+version to others over a network, you must give them its source code.
