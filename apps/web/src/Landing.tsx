@@ -3,6 +3,10 @@ import darkEn from './assets/vault-dark-en.webp';
 import darkFr from './assets/vault-dark-fr.webp';
 import lightEn from './assets/vault-light-en.webp';
 import lightFr from './assets/vault-light-fr.webp';
+import mobileDarkEn from './assets/vault-mobile-dark-en.webp';
+import mobileDarkFr from './assets/vault-mobile-dark-fr.webp';
+import mobileLightEn from './assets/vault-mobile-light-en.webp';
+import mobileLightFr from './assets/vault-mobile-light-fr.webp';
 import { useI18n, type Locale } from './i18n';
 import { LanguageSelect } from './LanguageSelect';
 import { PRIVACY_PATH, REGISTER_PATH, VAULT_PATH } from './lib/routes';
@@ -27,10 +31,10 @@ const FEATURES = [
   { key: 'secure', id: undefined },
 ] as const;
 
-/** The vault, in each theme: landing.css shows the one of the page. */
-const SCREENSHOTS: Record<Locale, { light: string; dark: string }> = {
-  en: { light: lightEn, dark: darkEn },
-  fr: { light: lightFr, dark: darkFr },
+/** The vault in each theme, on a computer and on a phone: landing.css shows the theme of the page. */
+const SCREENSHOTS: Record<Locale, Record<'light' | 'dark', { desktop: string; mobile: string }>> = {
+  en: { light: { desktop: lightEn, mobile: mobileLightEn }, dark: { desktop: darkEn, mobile: mobileDarkEn } },
+  fr: { light: { desktop: lightFr, mobile: mobileLightFr }, dark: { desktop: darkFr, mobile: mobileDarkFr } },
 };
 
 const INSTALL = [
@@ -75,15 +79,11 @@ export function Landing() {
           </div>
           {/* Lazy, so that browsers do not download the one that is hidden. */}
           {(['light', 'dark'] as const).map((theme) => (
-            <img
-              key={theme}
-              className={`lp-screenshot lp-screenshot-${theme}`}
-              src={SCREENSHOTS[locale][theme]}
-              alt={t('landing.screenshot')}
-              width={1280}
-              height={720}
-              loading="lazy"
-            />
+            <picture key={theme} className={`lp-screenshot lp-screenshot-${theme}`}>
+              {/* Same width as in landing.css. */}
+              <source media="(max-width: 640px)" srcSet={SCREENSHOTS[locale][theme].mobile} width={390} height={760} />
+              <img src={SCREENSHOTS[locale][theme].desktop} alt={t('landing.screenshot')} width={1280} height={720} loading="lazy" />
+            </picture>
           ))}
         </section>
 

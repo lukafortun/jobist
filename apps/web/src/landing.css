@@ -88,12 +88,32 @@
 
 /* The vault, in the theme of the page. */
 .lp-screenshot {
+  display: block;
+  width: 100%;
+  margin-top: clamp(8px, 1.67vw, 24px);
+}
+
+.lp-screenshot img {
+  display: block;
   width: 100%;
   height: auto;
-  margin-top: clamp(8px, 1.67vw, 24px);
   border: 1px solid var(--border);
   border-radius: clamp(10px, 1.4vw, 20px);
   box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--shadow) 45%, transparent);
+}
+
+/* On phones, the vault as it is there (Landing.tsx), in the shape of a phone. */
+@media (max-width: 640px) {
+  .lp-screenshot {
+    max-width: 300px;
+    margin-inline: auto;
+  }
+
+  .lp-screenshot img {
+    border-width: 5px;
+    border-color: var(--panel);
+    border-radius: 34px;
+  }
 }
 
 .lp-screenshot-dark,
